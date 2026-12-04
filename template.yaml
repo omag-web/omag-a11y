@@ -178,6 +178,7 @@ Resources:
       CorsConfiguration:
         AllowOrigins:
           - !Ref SiteUrl
+          - https://omag-web.github.io
           - http://localhost:8000
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type]
