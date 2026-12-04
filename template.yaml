@@ -13,12 +13,12 @@ Parameters:
     Description: SES-verified sender for "your report is ready" emails. Leave blank to turn email off.
   TextModelId:
     Type: String
-    Default: openai.gpt-oss-120b-1:0
-    Description: Bedrock model for PDF prioritization and report summaries
+    Default: openai.gpt-6-luna
+    Description: Bedrock (Mantle) model for PDF prioritization and report summaries
   VisionModelId:
     Type: String
-    Default: us.amazon.nova-lite-v1:0
-    Description: Bedrock model that can see images, for alt-text review
+    Default: openai.gpt-6-luna
+    Description: Bedrock (Mantle) model that accepts images, for alt-text review
   AiEnabled:
     Type: String
     Default: 'true'
@@ -115,8 +115,9 @@ Resources:
         - Statement:
             - Effect: Allow
               Action:
+                - bedrock-mantle:*
                 - bedrock:InvokeModel
-                - bedrock:InvokeModelWithResponseStream
+                - aws-marketplace:ViewSubscriptions
               Resource: '*'
             - !If
               - HasFromEmail

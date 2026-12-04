@@ -14,8 +14,8 @@ Member's browser ──POST /scans──▶ API Lambda ──▶ DynamoDB (scan 
                                    Scanner Lambda (container, headless Chrome) ◀─┘
                                      1. Crawl up to 40 pages, run axe-core on each   ← AUTOMATED CHECK
                                      2. Download linked PDFs, test for text / tags   ← AUTOMATED CHECK
-                                     3. Bedrock: review alt text against the image   ← AI SUGGESTION
-                                        Bedrock: sort failing PDFs into now/soon/archive
+                                     3. GPT-6 Luna on Bedrock: review alt text vs image ← AI SUGGESTION
+                                        and sort failing PDFs into now/soon/archive
                                         Bedrock: 2–3 sentence plain-language overview
                                      4. Save report JSON to S3, email the link (SES)
 Member's browser ──GET /scans/{id}──▶ API Lambda ──▶ status, then the report
@@ -34,9 +34,7 @@ The AI layer is optional. If Bedrock is off (`AI_ENABLED=false`) or a model call
 ## One-time setup
 
 1. **Create the repo** `omag-web/omag-a11y` and push this folder to `main`.
-2. **Turn on Bedrock models** in the AWS console (Bedrock › Model access, us-east-1):
-   - `OpenAI gpt-oss-120b` (same family Pip uses) for text
-   - `Amazon Nova Lite` for image review. gpt-oss can't see images, so alt-text review needs a vision model. To use a different one, change `VisionModelId` in `template.yaml`.
+2. **AI model:** `openai.gpt-6-luna` for both text and image review, called through Bedrock's OpenAI-compatible `bedrock-mantle` endpoint and signed with the Lambda's IAM role, so no API key is stored. Run one prompt with it in the Bedrock console's Workbench first so that its one-time first-use step happens. To change models, edit `TextModelId` / `VisionModelId` in `template.yaml`.
 3. **Deploy role for GitHub Actions.** Add a repo secret `AWS_DEPLOY_ROLE_ARN`: an IAM role that GitHub's OIDC provider can assume for `repo:omag-web/omag-a11y:ref:refs/heads/main`, with permission to deploy CloudFormation/SAM stacks (CloudFormation, Lambda, ECR, IAM role creation, DynamoDB, S3, SQS, API Gateway, Budgets). If Pip's workflow already uses an OIDC role, add this repo to that role's trust policy.
 4. **Repo variables** (Settings › Secrets and variables › Actions › Variables):
    - `FROM_EMAIL`: an SES-verified sender, such as `noreply@omag.org`. Leave it unset to skip emails. SES starts in sandbox mode and can only send to verified addresses until you request production access.
