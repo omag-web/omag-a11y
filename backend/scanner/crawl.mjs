@@ -10,7 +10,7 @@ const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 
 const SKIP_EXT = /\.(jpe?g|png|gif|webp|svg|ico|bmp|tiff?|mp4|mov|avi|mp3|wav|zip|docx?|xlsx?|pptx?|csv|txt|xml|json|css|js|ics|vcf)(\?|$)/i;
 const SKIP_PATH = /\/(wp-admin|wp-login|login|logout|signin|account|cart|checkout|search)(\/|\?|$)|[?&](print|replytocom|share)=/i;
-const UA = 'Mozilla/5.0 (OMAG Accessibility Checker; +https://access.omag.org) Chrome/131 Safari/537.36';
+const UA = 'Mozilla/5.0 (OMAG Accessibility Checker; +https://web-audit.omag.org) Chrome/131 Safari/537.36';
 
 export async function launchBrowser() {
   if (process.env.LOCAL_CHROME) {

@@ -1,11 +1,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
-Description: OMAG Website Accessibility Checker (access.omag.org)
+Description: OMAG Website Accessibility Checker (web-audit.omag.org)
 
 Parameters:
   SiteUrl:
     Type: String
-    Default: https://access.omag.org
+    Default: https://web-audit.omag.org
     Description: Public address of the member-facing pages (used for CORS and email links)
   FromEmail:
     Type: String

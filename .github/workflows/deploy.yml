@@ -30,7 +30,7 @@ jobs:
         run: sam build
       - name: Deploy
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://access.omag.org' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://web-audit.omag.org' }}
           FROM_EMAIL: ${{ vars.FROM_EMAIL }}
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
@@ -45,11 +45,11 @@ jobs:
           url=$(aws cloudformation describe-stacks --stack-name omag-a11y \
             --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
           echo "api_url=$url" >> "$GITHUB_OUTPUT"
-      - name: Point access.omag.org at GitHub Pages
+      - name: Point web-audit.omag.org at GitHub Pages
         if: ${{ vars.HOSTED_ZONE_ID != '' }}
         run: |
           aws route53 change-resource-record-sets --hosted-zone-id "${{ vars.HOSTED_ZONE_ID }}" --change-batch '{
-            "Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"access.omag.org","Type":"CNAME","TTL":300,
+            "Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"web-audit.omag.org","Type":"CNAME","TTL":300,
             "ResourceRecords":[{"Value":"omag-web.github.io"}]}}]}'
 
   pages:

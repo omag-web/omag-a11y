@@ -2,7 +2,7 @@
 
 A free tool for OMAG members. A town enters its website address and gets a plain-language report on what to fix to meet the ADA Title II web rule (WCAG 2.1 AA), with the easiest wins first.
 
-- **Member pages:** `docs/`, served by GitHub Pages at `access.omag.org`
+- **Member pages:** `docs/`, served by GitHub Pages at `web-audit.omag.org`
 - **Sample report (no backend needed):** `report.html?id=sample`
 - **Backend:** AWS (stack `omag-a11y`, us-east-1), deployed by GitHub Actions on every push to `main`
 
@@ -38,11 +38,11 @@ The AI layer is optional. If Bedrock is off (`AI_ENABLED=false`) or a model call
 3. **Deploy role for GitHub Actions.** Its exact policies live in `infra/deploy-role-policy.json` (permissions, limited to resources named `omag-a11y*`) and `infra/deploy-role-trust.json` (only this repo can use it). Background: The workflow assumes `arn:aws:iam::237264540272:role/omag-a11y-deploy`: an IAM role that GitHub's OIDC provider can assume for `repo:omag-web/omag-a11y:ref:refs/heads/main`, with permission to deploy CloudFormation/SAM stacks (CloudFormation, Lambda, ECR, IAM role creation, DynamoDB, S3, SQS, API Gateway, Budgets). If Pip's workflow already uses an OIDC role, add this repo to that role's trust policy.
 4. **Repo variables** (Settings › Secrets and variables › Actions › Variables):
    - `FROM_EMAIL`: an SES-verified sender, such as `noreply@omag.org`. Leave it unset to skip emails. SES starts in sandbox mode and can only send to verified addresses until you request production access.
-   - `HOSTED_ZONE_ID`: the omag.org Route 53 zone ID. The workflow uses it to point `access.omag.org` at GitHub Pages.
-   - Optional: `SITE_URL` (default `https://access.omag.org`), `AI_ENABLED` (`true`/`false`).
-5. **GitHub Pages:** Settings › Pages › Source: *GitHub Actions*. Custom domain: `access.omag.org`, with Enforce HTTPS on.
+   - `HOSTED_ZONE_ID`: the omag.org Route 53 zone ID. The workflow uses it to point `web-audit.omag.org` at GitHub Pages.
+   - Optional: `SITE_URL` (default `https://web-audit.omag.org`), `AI_ENABLED` (`true`/`false`).
+5. **GitHub Pages:** Settings › Pages › Source: *GitHub Actions*. Custom domain: `web-audit.omag.org`, with Enforce HTTPS on.
 6. **Budget:** the stack creates a $25/month budget that emails `mburleson@omag.org` at 80% actual and 100% forecasted. It filters on the stack-name tag, so in Billing › Cost allocation tags, activate `aws:cloudformation:stack-name`.
-7. Push to `main`. Then check: open `https://access.omag.org/report.html?id=sample`, and run a real scan of omag.org.
+7. Push to `main`. Then check: open `https://web-audit.omag.org/report.html?id=sample`, and run a real scan of omag.org.
 
 ## Limits and safety
 
