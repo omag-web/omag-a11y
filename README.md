@@ -35,7 +35,7 @@ The AI layer is optional. If Bedrock is off (`AI_ENABLED=false`) or a model call
 
 1. **Create the repo** `omag-web/omag-a11y` and push this folder to `main`.
 2. **AI model:** `openai.gpt-6-luna` for both text and image review, called through Bedrock's OpenAI-compatible `bedrock-mantle` endpoint and signed with the Lambda's IAM role, so no API key is stored. Run one prompt with it in the Bedrock console's Workbench first so that its one-time first-use step happens. To change models, edit `TextModelId` / `VisionModelId` in `template.yaml`.
-3. **Deploy role for GitHub Actions.** The workflow assumes `arn:aws:iam::237264540272:role/omag-a11y-deploy`: an IAM role that GitHub's OIDC provider can assume for `repo:omag-web/omag-a11y:ref:refs/heads/main`, with permission to deploy CloudFormation/SAM stacks (CloudFormation, Lambda, ECR, IAM role creation, DynamoDB, S3, SQS, API Gateway, Budgets). If Pip's workflow already uses an OIDC role, add this repo to that role's trust policy.
+3. **Deploy role for GitHub Actions.** Its exact policies live in `infra/deploy-role-policy.json` (permissions, limited to resources named `omag-a11y*`) and `infra/deploy-role-trust.json` (only this repo can use it). Background: The workflow assumes `arn:aws:iam::237264540272:role/omag-a11y-deploy`: an IAM role that GitHub's OIDC provider can assume for `repo:omag-web/omag-a11y:ref:refs/heads/main`, with permission to deploy CloudFormation/SAM stacks (CloudFormation, Lambda, ECR, IAM role creation, DynamoDB, S3, SQS, API Gateway, Budgets). If Pip's workflow already uses an OIDC role, add this repo to that role's trust policy.
 4. **Repo variables** (Settings › Secrets and variables › Actions › Variables):
    - `FROM_EMAIL`: an SES-verified sender, such as `noreply@omag.org`. Leave it unset to skip emails. SES starts in sandbox mode and can only send to verified addresses until you request production access.
    - `HOSTED_ZONE_ID`: the omag.org Route 53 zone ID. The workflow uses it to point `access.omag.org` at GitHub Pages.
@@ -46,8 +46,12 @@ The AI layer is optional. If Bedrock is off (`AI_ENABLED=false`) or a model call
 
 ## Limits and safety
 
+- **Chrome is isolated.** `CrawlerFunction` is the only code that opens scanned sites or parses their PDFs, and its role has no AWS permissions beyond its own logs. `ScannerFunction` (DynamoDB, S3, Bedrock, SES) never runs untrusted content.
+- AI text is filtered before it reaches a report: links and web addresses are stripped, lengths are capped, and an overview that claims compliance is dropped.
+- Optional bot check: set the repo variable `TURNSTILE_SITE_KEY` and the secret `TURNSTILE_SECRET` (Cloudflare Turnstile, free) and the start page requires it.
+
 - Up to 40 pages and 150 PDFs per scan, max 3 scans running at once (queued beyond that).
-- 5 scans per IP per day, 3 per site per day, and 100 per day in total. Change these with the API function's environment variables `PER_IP_PER_DAY`, `PER_SITE_PER_DAY` and `GLOBAL_PER_DAY`.
+- 5 scans per IP per day, 3 per site per day, and 300 per day in total, and 3 report emails per address per day. Change these with the API function's environment variables `PER_IP_PER_DAY`, `PER_SITE_PER_DAY` and `GLOBAL_PER_DAY`.
 - The scanner refuses addresses that resolve to private or internal networks (SSRF protection), on every page and PDF host.
 - Site content sent to the AI is fenced as data. The model is told never to follow instructions inside it.
 - Reports and scan records are kept for 18 months, then deleted automatically.
