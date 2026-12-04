@@ -37,6 +37,23 @@ async function converse(model, system, content, maxTokens = 1200) {
   return (res.output_text || '').trim();
 }
 
+/**
+ * AI text is shown to members, and a scanned site could try to steer the model.
+ * Keep only plain sentences: no links or web addresses, no markup, bounded length.
+ */
+export function cleanAiText(value, max) {
+  let t = String(value ?? '')
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '') // control / bidi characters
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // markdown links -> text
+    .replace(/\b(?:https?:\/\/|www\.)\S+/gi, '') // bare web addresses
+    .replace(/\b[\w.-]+\.(?:com|net|org|gov|us|io|co|info|biz|xyz|ru|cn|ly|link|click)(?:\/\S*)?\b/gi, '') // domain-looking strings
+    .replace(/[<>`*#_]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (t.length > max) t = t.slice(0, max - 1).replace(/\s+\S*$/, '') + '…';
+  return t;
+}
+
 export function parseJson(text) {
   const cleaned = text.replace(/<reasoning>[\s\S]*?<\/reasoning>/g, '');
   const m = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/) || cleaned.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
@@ -78,7 +95,8 @@ If the image contains important text such as a flyer, the suggestion should incl
         { text: `<site_data>\nPage: ${img.pageTitle}\nCurrent alt text: "${img.alt}"\n</site_data>` },
       ], 1500);
       const j = parseJson(text);
-      return { ...img, verdict: j.verdict, reason: j.reason, suggestion: j.suggestion };
+      const verdict = ['good', 'poor', 'decorative'].includes(j.verdict) ? j.verdict : null;
+      return { ...img, verdict, reason: cleanAiText(j.reason, 200), suggestion: cleanAiText(j.suggestion, 150) };
     } catch (e) {
       log(`alt review failed for ${img.src}: ${e.message}`);
       return null;
@@ -122,7 +140,7 @@ Reply with JSON only: {"items":[{"i":0,"group":"now","reason":"under 12 words"}]
       ai: true,
       groups: pdfs.map((p, i) => {
         const x = byI.get(i);
-        return x && ['now', 'soon', 'archive'].includes(x.group) ? { url: p.url, group: x.group, reason: x.reason || '' } : fb[i];
+        return x && ['now', 'soon', 'archive'].includes(x.group) ? { url: p.url, group: x.group, reason: cleanAiText(x.reason, 100) } : fb[i];
       }),
     };
   } catch (e) {
@@ -138,7 +156,11 @@ export async function writeSummary(facts, log = () => {}) {
 Plain English, no jargon, no WCAG numbers, calm and practical, not alarming. Name the one or two changes that would help the most people.
 Do not claim the site is or isn't legally compliant. Reply with the overview text only.`;
   try {
-    return await converse(TEXT_MODEL, system, [{ text: `<site_data>\n${JSON.stringify(facts)}\n</site_data>` }], 3000);
+    const text = cleanAiText(await converse(TEXT_MODEL, system, [{ text: `<site_data>\n${JSON.stringify(facts)}\n</site_data>` }], 3000), 700);
+    // The prompt forbids compliance claims; if one appears anyway (e.g. steered by site
+    // content), drop the overview rather than show members a false assurance.
+    if (!text || /complian|certif|ada[- ]approved|meets (all|every)|no (accessibility )?(issues|problems)/i.test(text)) return null;
+    return text;
   } catch (e) {
     log(`summary failed: ${e.message}`);
     return null;

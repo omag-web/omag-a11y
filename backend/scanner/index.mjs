@@ -3,12 +3,24 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, UpdateCommand } from '@aws-sdk/lib-dynamodb';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
+import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
+import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { runScan } from './scan.mjs';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const s3 = new S3Client({});
 const ses = new SESv2Client({});
-const { TABLE_NAME, BUCKET_NAME, SITE_URL, FROM_EMAIL } = process.env;
+const lambda = new LambdaClient({ requestHandler: new NodeHttpHandler({ requestTimeout: 900_000, connectionTimeout: 10_000 }), maxAttempts: 1 });
+const { TABLE_NAME, BUCKET_NAME, SITE_URL, FROM_EMAIL, CRAWLER_FUNCTION } = process.env;
+
+/** Runs the crawl in the isolated crawler Lambda (no AWS permissions) and returns its results. */
+async function remoteCrawler(args) {
+  const res = await lambda.send(new InvokeCommand({ FunctionName: CRAWLER_FUNCTION, Payload: Buffer.from(JSON.stringify(args)) }));
+  const body = JSON.parse(Buffer.from(res.Payload || []).toString() || '{}');
+  if (res.FunctionError) throw new Error(`Crawler failed: ${body.errorMessage || res.FunctionError}`);
+  if (!body.ok) throw new Error(body.error || 'The crawl failed.');
+  return body;
+}
 
 async function setStatus(id, status, progress, extra = {}) {
   const names = { '#s': 'status', '#p': 'progress', '#u': 'updatedAt' };
@@ -52,11 +64,12 @@ async function processScan(id, context) {
   if (!scan) return console.warn('scan not found', id);
   if (scan.status === 'done') return;
 
-  // leave ~60s to save results before Lambda's hard stop
-  const deadline = Date.now() + Math.max(context.getRemainingTimeInMillis() - 90_000, 60_000);
+  // Leave ~3 minutes after the crawl for the AI review and saving.
+  const budgetMs = Math.max(context.getRemainingTimeInMillis() - 180_000, 120_000);
   try {
     const report = await runScan(scan, {
-      deadline,
+      crawler: remoteCrawler,
+      budgetMs,
       maxPages: Number(process.env.MAX_PAGES || 40),
       log: console.log,
       onProgress: (status, msg) => setStatus(id, status, msg).catch(() => {}),

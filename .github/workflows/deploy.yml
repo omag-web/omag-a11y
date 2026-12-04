@@ -33,9 +33,11 @@ jobs:
           SITE_URL: ${{ vars.SITE_URL || 'https://access.omag.org' }}
           FROM_EMAIL: ${{ vars.FROM_EMAIL }}
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
         run: |
           params=("SiteUrl=$SITE_URL" "AiEnabled=$AI_ENABLED")
           if [ -n "$FROM_EMAIL" ]; then params+=("FromEmail=$FROM_EMAIL"); fi
+          if [ -n "$TURNSTILE_SECRET" ]; then params+=("TurnstileSecret=$TURNSTILE_SECRET"); fi
           sam deploy --parameter-overrides "${params[@]}"
       - name: Read API address
         id: out
@@ -63,7 +65,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Write API address into the site
-        run: echo "window.OMAG_A11Y_API = '${{ needs.backend.outputs.api_url }}';" > docs/config.js
+        env:
+          API_URL: ${{ needs.backend.outputs.api_url }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: |
+          echo "window.OMAG_A11Y_API = '$API_URL';" > docs/config.js
+          if [ -n "$TURNSTILE_SITE_KEY" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';" >> docs/config.js; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

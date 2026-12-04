@@ -1,31 +1,17 @@
-// One full scan: crawl + axe, PDFs, AI review, report. No AWS storage here,
-// so it can also run from the command line (see run-local.mjs).
-import { launchBrowser, crawlSite } from './crawl.mjs';
-import { inspectPdfs } from './pdf.mjs';
+// One full scan: crawl (via the isolated crawler), AI review, report.
+// `crawler` is a function that runs crawlAndInspect: the Lambda passes one that
+// invokes the crawler Lambda; run-local.mjs passes the local function.
 import { reviewAltText, prioritizePdfs, writeSummary } from './ai.mjs';
 import { buildReport } from './report.mjs';
-import { normalizeUrl, assertPublicHost } from './safeurl.mjs';
 
-export async function runScan(scan, { deadline, maxPages = 40, log = console.log, onProgress = async () => {}, allowPrivate = false } = {}) {
-  const start = normalizeUrl(scan.url);
-  await assertPublicHost(start.hostname, allowPrivate);
-
-  const total = deadline - Date.now();
-  const crawlDeadline = Date.now() + total * 0.55;
-  const pdfDeadline = Date.now() + total * 0.8;
-
-  await onProgress('scanning', 'Checking your pages');
-  const browser = await launchBrowser();
-  let crawl;
-  try {
-    crawl = await crawlSite(browser, start.href, { maxPages, deadline: crawlDeadline, log, allowPrivate });
-  } finally {
-    await browser.close().catch(() => {});
-  }
-  if (!crawl.pages.length) throw new Error(`We couldn't load any pages from ${start.hostname}.`);
-
-  await onProgress('checking-pdfs', `Checking ${crawl.pdfLinks.size} PDFs`);
-  const pdfs = await inspectPdfs(crawl.pdfLinks.values(), { deadline: pdfDeadline, log, allowPrivate });
+export async function runScan(scan, { crawler, maxPages = 40, budgetMs = 10 * 60 * 1000, log = console.log, onProgress = async () => {} }) {
+  await onProgress('scanning', 'Checking your pages and PDFs');
+  const result = await crawler({ url: scan.url, maxPages, budgetMs });
+  const crawl = {
+    ...result.crawl,
+    images: result.crawl.images.map(({ jpegB64, ...rest }) => ({ ...rest, jpeg: Buffer.from(jpegB64, 'base64') })),
+  };
+  const { pdfs } = result;
 
   await onProgress('reviewing', 'AI is reviewing photo descriptions and PDFs');
   const failingPdfs = pdfs.results.filter((p) => p.status === 'fail');

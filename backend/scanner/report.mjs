@@ -42,8 +42,9 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
         };
         byRule.set(v.id, f);
       }
-      f.pages.push({ url: page.url, title: page.title, count: v.nodes.length });
-      f.instanceCount += v.nodes.length;
+      const n = v.nodeCount ?? v.nodes.length;
+      f.pages.push({ url: page.url, title: page.title, count: n });
+      f.instanceCount += n;
       for (const n of v.nodes) if (f.examples.length < 3) f.examples.push({ html: n.html, target: n.target, pageUrl: page.url });
     }
   }
@@ -106,7 +107,7 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
     problemsToFix: automated.reduce((n, f) => n + (f.ruleId.startsWith('pdf-') ? f.pdfCount : f.pageCount), 0),
     aiSuggestions: altFindings.length,
     pdfPriorityByAi: !!pdfPriority?.ai,
-    pdfsFound: crawl.pdfLinks.size,
+    pdfsFound: crawl.pdfLinkCount,
     pdfsChecked: pdfs.results.filter((p) => p.status !== 'error').length,
     pdfsUnreadable: failing.filter((p) => p.problems.includes('scanned')).length,
     pdfsUntagged: failing.filter((p) => p.problems.includes('untagged')).length,

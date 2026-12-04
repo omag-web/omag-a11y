@@ -63,6 +63,8 @@ export async function crawlSite(browser, startUrl, opts = {}) {
   const images = [];
   const imageSrcSeen = new Set();
   const checkedHosts = new Set();
+  const maxImageBytes = opts.maxImageBytes ?? 3_000_000; // keeps the crawler's reply under Lambda's 6 MB limit
+  let imageBytes = 0;
 
   const page = await browser.newPage();
   await page.setUserAgent(UA);
@@ -122,7 +124,8 @@ export async function crawlSite(browser, startUrl, opts = {}) {
           description: v.description,
           helpUrl: v.helpUrl,
           tags: v.tags,
-          nodes: v.nodes.map((n) => ({ target: n.target.join(' '), html: n.html.slice(0, 300), summary: (n.failureSummary || '').slice(0, 400) })),
+          nodeCount: v.nodes.length,
+          nodes: v.nodes.slice(0, 10).map((n) => ({ target: n.target.join(' '), html: n.html.slice(0, 300), summary: (n.failureSummary || '').slice(0, 400) })),
         }));
       }, WCAG_TAGS);
 
@@ -156,7 +159,8 @@ export async function crawlSite(browser, startUrl, opts = {}) {
           if (!el) continue;
           await el.scrollIntoView();
           const shot = await el.screenshot({ type: 'jpeg', quality: 70 });
-          if (shot.length > 3_000_000) continue;
+          if (shot.length > 400_000 || imageBytes + shot.length > maxImageBytes) continue;
+          imageBytes += shot.length;
           images.push({ pageUrl: finalUrl, pageTitle: info.title, src: img.src, alt: img.alt, jpeg: Buffer.from(shot) });
         } catch {
           /* image off-screen or detached; skip */

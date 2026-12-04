@@ -26,6 +26,11 @@ Parameters:
   MaxPages:
     Type: Number
     Default: 40
+  TurnstileSecret:
+    Type: String
+    Default: ''
+    NoEcho: true
+    Description: Cloudflare Turnstile secret key. Leave blank to turn the bot check off.
   BudgetEmail:
     Type: String
     Default: mburleson@omag.org
@@ -89,18 +94,37 @@ Resources:
         deadLetterTargetArn: !GetAtt ScanDeadLetterQueue.Arn
         maxReceiveCount: 2
 
-  ScannerFunction:
+  # Runs headless Chrome on the scanned site and parses its PDFs: the only code that
+  # touches untrusted content. Deliberately has NO AWS permissions beyond its own logs.
+  CrawlerFunction:
     Type: AWS::Serverless::Function
     Properties:
       PackageType: Image
+      ImageConfig:
+        Command: ['crawler.handler']
       MemorySize: 3008
       Timeout: 900
       EphemeralStorage:
         Size: 2048
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: ./backend/scanner
+      DockerTag: v1
+
+  # Orchestrates a scan: calls the crawler, runs the AI review, saves and emails the report.
+  ScannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command: ['index.handler']
+      MemorySize: 1024
+      Timeout: 900
       Environment:
         Variables:
           TABLE_NAME: !Ref ScansTable
           BUCKET_NAME: !Ref ReportsBucket
+          CRAWLER_FUNCTION: !Ref CrawlerFunction
           SITE_URL: !Ref SiteUrl
           FROM_EMAIL: !Ref FromEmail
           TEXT_MODEL_ID: !Ref TextModelId
@@ -108,15 +132,19 @@ Resources:
           AI_ENABLED: !Ref AiEnabled
           MAX_PAGES: !Ref MaxPages
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref ScansTable
-        - S3CrudPolicy:
-            BucketName: !Ref ReportsBucket
         - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:UpdateItem]
+              Resource: !GetAtt ScansTable.Arn
+            - Effect: Allow
+              Action: s3:PutObject
+              Resource: !Sub '${ReportsBucket.Arn}/reports/*'
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !GetAtt CrawlerFunction.Arn
             - Effect: Allow
               Action:
                 - bedrock-mantle:*
-                - bedrock:InvokeModel
                 - aws-marketplace:ViewSubscriptions
               Resource: '*'
             - !If
@@ -124,6 +152,9 @@ Resources:
               - Effect: Allow
                 Action: ses:SendEmail
                 Resource: '*'
+                Condition:
+                  StringEquals:
+                    ses:FromAddress: !Ref FromEmail
               - !Ref AWS::NoValue
       Events:
         FromQueue:
@@ -151,13 +182,18 @@ Resources:
           TABLE_NAME: !Ref ScansTable
           BUCKET_NAME: !Ref ReportsBucket
           QUEUE_URL: !Ref ScanQueue
+          TURNSTILE_SECRET: !Ref TurnstileSecret
       Policies:
-        - DynamoDBCrudPolicy:
-            TableName: !Ref ScansTable
-        - S3ReadPolicy:
-            BucketName: !Ref ReportsBucket
-        - SQSSendMessagePolicy:
-            QueueName: !GetAtt ScanQueue.QueueName
+        - Statement:
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:UpdateItem]
+              Resource: !GetAtt ScansTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${ReportsBucket.Arn}/reports/*'
+            - Effect: Allow
+              Action: sqs:SendMessage
+              Resource: !GetAtt ScanQueue.Arn
       Events:
         StartScan:
           Type: HttpApi

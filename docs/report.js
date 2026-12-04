@@ -53,8 +53,7 @@
   // ---------- loading / progress ----------
   var STAGES = [
     ['queued', 'Waiting to start'],
-    ['scanning', 'Checking your pages'],
-    ['checking-pdfs', 'Checking your PDFs'],
+    ['scanning', 'Checking your pages and PDFs'],
     ['reviewing', 'AI review of photos and PDFs'],
     ['done', 'Report ready'],
   ];
@@ -70,7 +69,7 @@
           el('div', { style: 'width:' + pct + '%' }),
         ]),
         el('p', { class: 'lead', role: 'status', text: data.progress || STAGES[idx][1] }),
-        el('ol', { class: 'stage-list' }, STAGES.slice(0, 4).map(function (s, i) {
+        el('ol', { class: 'stage-list' }, STAGES.slice(0, STAGES.length - 1).map(function (s, i) {
           var state = i < idx ? 'done' : i === idx ? 'current' : 'todo';
           return el('li', { class: state }, [(state === 'done' ? '✓ ' : state === 'current' ? '→ ' : '○ ') + s[1]]);
         })),
