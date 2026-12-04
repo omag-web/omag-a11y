@@ -1,0 +1,69 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    outputs:
+      api_url: ${{ steps.out.outputs.api_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Build
+        run: sam build
+      - name: Deploy
+        run: |
+          sam deploy --parameter-overrides \
+            "SiteUrl=${{ vars.SITE_URL || 'https://access.omag.org' }}" \
+            "FromEmail=${{ vars.FROM_EMAIL }}" \
+            "AiEnabled=${{ vars.AI_ENABLED || 'true' }}"
+      - name: Read API address
+        id: out
+        run: |
+          url=$(aws cloudformation describe-stacks --stack-name omag-a11y \
+            --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
+          echo "api_url=$url" >> "$GITHUB_OUTPUT"
+      - name: Point access.omag.org at GitHub Pages
+        if: ${{ vars.HOSTED_ZONE_ID != '' }}
+        run: |
+          aws route53 change-resource-record-sets --hosted-zone-id "${{ vars.HOSTED_ZONE_ID }}" --change-batch '{
+            "Changes":[{"Action":"UPSERT","ResourceRecordSet":{"Name":"access.omag.org","Type":"CNAME","TTL":300,
+            "ResourceRecords":[{"Value":"omag-web.github.io"}]}}]}'
+
+  pages:
+    needs: backend
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+      contents: read
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Write API address into the site
+        run: echo "window.OMAG_A11Y_API = '${{ needs.backend.outputs.api_url }}';" > docs/config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deploy
+        uses: actions/deploy-pages@v4

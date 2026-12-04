@@ -1,0 +1,224 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: OMAG Website Accessibility Checker (access.omag.org)
+
+Parameters:
+  SiteUrl:
+    Type: String
+    Default: https://access.omag.org
+    Description: Public address of the member-facing pages (used for CORS and email links)
+  FromEmail:
+    Type: String
+    Default: ''
+    Description: SES-verified sender for "your report is ready" emails. Leave blank to turn email off.
+  TextModelId:
+    Type: String
+    Default: openai.gpt-oss-120b-1:0
+    Description: Bedrock model for PDF prioritization and report summaries
+  VisionModelId:
+    Type: String
+    Default: us.amazon.nova-lite-v1:0
+    Description: Bedrock model that can see images, for alt-text review
+  AiEnabled:
+    Type: String
+    Default: 'true'
+    AllowedValues: ['true', 'false']
+  MaxPages:
+    Type: Number
+    Default: 40
+  BudgetEmail:
+    Type: String
+    Default: mburleson@omag.org
+  MonthlyBudgetUsd:
+    Type: Number
+    Default: 25
+
+Conditions:
+  HasFromEmail: !Not [!Equals [!Ref FromEmail, '']]
+
+Globals:
+  Function:
+    Architectures: [x86_64]
+    Tracing: Disabled
+
+Resources:
+  ScansTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: id
+          KeyType: HASH
+      TimeToLiveSpecification:
+        AttributeName: ttl
+        Enabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  ReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-reports
+            Status: Enabled
+            ExpirationInDays: 548
+
+  ScanDeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      MessageRetentionPeriod: 1209600
+
+  ScanQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      VisibilityTimeout: 960
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt ScanDeadLetterQueue.Arn
+        maxReceiveCount: 2
+
+  ScannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      MemorySize: 3008
+      Timeout: 900
+      EphemeralStorage:
+        Size: 2048
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ScansTable
+          BUCKET_NAME: !Ref ReportsBucket
+          SITE_URL: !Ref SiteUrl
+          FROM_EMAIL: !Ref FromEmail
+          TEXT_MODEL_ID: !Ref TextModelId
+          VISION_MODEL_ID: !Ref VisionModelId
+          AI_ENABLED: !Ref AiEnabled
+          MAX_PAGES: !Ref MaxPages
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScansTable
+        - S3CrudPolicy:
+            BucketName: !Ref ReportsBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+                - bedrock:InvokeModelWithResponseStream
+              Resource: '*'
+            - !If
+              - HasFromEmail
+              - Effect: Allow
+                Action: ses:SendEmail
+                Resource: '*'
+              - !Ref AWS::NoValue
+      Events:
+        FromQueue:
+          Type: SQS
+          Properties:
+            Queue: !GetAtt ScanQueue.Arn
+            BatchSize: 1
+            ScalingConfig:
+              MaximumConcurrency: 3
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: ./backend/scanner
+      DockerTag: v1
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: backend/api/
+      MemorySize: 256
+      Timeout: 15
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ScansTable
+          BUCKET_NAME: !Ref ReportsBucket
+          QUEUE_URL: !Ref ScanQueue
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ScansTable
+        - S3ReadPolicy:
+            BucketName: !Ref ReportsBucket
+        - SQSSendMessagePolicy:
+            QueueName: !GetAtt ScanQueue.QueueName
+      Events:
+        StartScan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /scans
+            Method: POST
+        GetScan:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /scans/{id}
+            Method: GET
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref SiteUrl
+          - http://localhost:8000
+        AllowMethods: [GET, POST, OPTIONS]
+        AllowHeaders: [content-type]
+        MaxAge: 600
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 20
+        ThrottlingRateLimit: 10
+
+  CostBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub '${AWS::StackName}-monthly'
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref MonthlyBudgetUsd
+          Unit: USD
+        CostFilters:
+          TagKeyValue:
+            - !Sub 'user:aws:cloudformation:stack-name$${AWS::StackName}'
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref BudgetEmail
+
+Outputs:
+  ApiUrl:
+    Description: Put this in docs/config.js
+    Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'
+  ScanQueueUrl:
+    Value: !Ref ScanQueue
+  ReportsBucketName:
+    Value: !Ref ReportsBucket

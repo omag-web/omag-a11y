@@ -1,0 +1,323 @@
+{
+ "version": 1,
+ "id": "sample",
+ "site": "townofsample.example",
+ "startUrl": "https://www.townofsample.example/",
+ "orgName": "Town of Sample",
+ "scannedAt": "2026-12-04T16:41:43.892Z",
+ "deadline": {
+  "date": "2028-04-26",
+  "label": "April 26, 2028",
+  "group": "Towns under 50,000 people and special districts"
+ },
+ "hitPageLimit": false,
+ "stats": {
+  "pagesScanned": 3,
+  "pagesPassing": 1,
+  "problemsToFix": 7,
+  "aiSuggestions": 2,
+  "pdfPriorityByAi": true,
+  "pdfsFound": 2,
+  "pdfsChecked": 2,
+  "pdfsUnreadable": 1,
+  "pdfsUntagged": 1,
+  "pdfsSkipped": 0,
+  "imagesReviewed": 2
+ },
+ "summary": "Your site is in fair shape: most problems come from a few site-wide settings, so a handful of changes will fix many pages at once. Start with the button colors and the unlabeled payment form, since those affect residents trying to pay bills.",
+ "findings": [
+  {
+   "id": "auto-button-name",
+   "source": "automated",
+   "ruleId": "button-name",
+   "wcag": [
+    "4.1.2"
+   ],
+   "impact": "critical",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI",
+   "technical": "Buttons must have discernible text",
+   "title": "Some buttons have no readable name",
+   "why": "A screen reader user hears \"button\" with no idea what it does.",
+   "fix": "Give each button visible text, or an accessible label if it only shows an icon (like a search magnifying glass or menu icon).",
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/pay.html",
+     "title": "Pay",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "examples": [
+    {
+     "html": "<button></button>",
+     "target": "button",
+     "pageUrl": "https://www.townofsample.example/pay.html"
+    }
+   ],
+   "pageCount": 1
+  },
+  {
+   "id": "auto-label",
+   "source": "automated",
+   "ruleId": "label",
+   "wcag": [
+    "4.1.2"
+   ],
+   "impact": "critical",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
+   "technical": "Form elements must have labels",
+   "title": "Form boxes have no labels",
+   "why": "A screen reader announces \"edit text, blank\" with no clue whether to type a name, an address, or a phone number.",
+   "fix": "Give every form field a visible label. If the form comes from an outside service (payments, permits, work orders), send this finding to that vendor.",
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/pay.html",
+     "title": "Pay",
+     "count": 2
+    }
+   ],
+   "instanceCount": 2,
+   "examples": [
+    {
+     "html": "<input type=\"text\">",
+     "target": "input:nth-child(1)",
+     "pageUrl": "https://www.townofsample.example/pay.html"
+    },
+    {
+     "html": "<input type=\"text\">",
+     "target": "input:nth-child(2)",
+     "pageUrl": "https://www.townofsample.example/pay.html"
+    }
+   ],
+   "pageCount": 1
+  },
+  {
+   "id": "pdf-scanned",
+   "source": "automated",
+   "ruleId": "pdf-scanned",
+   "wcag": [
+    "1.1.1",
+    "1.3.1"
+   ],
+   "impact": "critical",
+   "title": "Some PDFs are scanned pictures, not text",
+   "why": "A screen reader opens these and finds nothing to read. Search engines can't read them either.",
+   "fix": "For new documents, save straight from Word or Google Docs as a PDF instead of scanning a printout. For old ones, run them through text recognition (OCR) in Adobe Acrobat, or move them to a clearly marked archive page.",
+   "pdfCount": 1,
+   "priorityByAi": true,
+   "pdfs": [
+    {
+     "url": "https://www.townofsample.example/docs/minutes-2019-03.pdf",
+     "fileName": "minutes-2019-03.pdf",
+     "linkText": "March 2019 minutes",
+     "foundOn": "https://www.townofsample.example/",
+     "foundOnTitle": "Town of Sample",
+     "pageCount": 1,
+     "lastModified": "Fri, 04 Dec 2026 16:37:57 GMT",
+     "problems": [
+      "scanned"
+     ],
+     "group": "archive",
+     "reason": "Minutes from 2019"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "pageCount": 1
+  },
+  {
+   "id": "auto-color-contrast",
+   "source": "automated",
+   "ruleId": "color-contrast",
+   "wcag": [
+    "1.4.3"
+   ],
+   "impact": "serious",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "technical": "Elements must meet minimum color contrast ratio thresholds",
+   "title": "Some text is too light to read against its background",
+   "why": "People with low vision, older residents, or anyone on a phone in bright sun may not be able to read it.",
+   "fix": "Darken the text color or the background (or both) in your site styles. One style change usually fixes every page that uses it. Aim for a contrast ratio of at least 4.5 to 1.",
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "examples": [
+    {
+     "html": "<a href=\"/pay.html\" style=\"background:#7fd17f;color:#fff;padding:8px\">Pay Utility Bill</a>",
+     "target": "a[href$=\"pay.html\"]",
+     "pageUrl": "https://www.townofsample.example/"
+    }
+   ],
+   "pageCount": 1
+  },
+  {
+   "id": "auto-html-has-lang",
+   "source": "automated",
+   "ruleId": "html-has-lang",
+   "wcag": [
+    "3.1.1"
+   ],
+   "impact": "serious",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI",
+   "technical": "<html> element must have a lang attribute",
+   "title": "Pages don't say what language they're in",
+   "why": "Screen readers may read English text with the wrong pronunciation rules.",
+   "fix": "Set the site language to English in your site settings. If you can't, ask your web vendor to add lang=\"en\" to the page template. It's a one-line fix for the whole site.",
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "examples": [
+    {
+     "html": "<html>",
+     "target": "html",
+     "pageUrl": "https://www.townofsample.example/"
+    }
+   ],
+   "pageCount": 1
+  },
+  {
+   "id": "auto-link-name",
+   "source": "automated",
+   "ruleId": "link-name",
+   "wcag": [
+    "2.4.4",
+    "4.1.2"
+   ],
+   "impact": "serious",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/link-name?application=axeAPI",
+   "technical": "Links must have discernible text",
+   "title": "Some links have no readable name",
+   "why": "Screen readers announce these as \"link\" with no hint of where they go. This usually happens with icon-only links like social media logos.",
+   "fix": "Add a text label to each icon link (for example \"Facebook page\"). Most site builders have a field for this on social icons and image links.",
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "examples": [
+    {
+     "html": "<a href=\"https://facebook.com/x\"><svg width=\"20\" height=\"20\"></svg></a>",
+     "target": "a[href=\"https://facebook.com/x\"]",
+     "pageUrl": "https://www.townofsample.example/"
+    }
+   ],
+   "pageCount": 1
+  },
+  {
+   "id": "pdf-untagged",
+   "source": "automated",
+   "ruleId": "pdf-untagged",
+   "wcag": [
+    "1.3.1",
+    "1.3.2"
+   ],
+   "impact": "serious",
+   "title": "Some PDFs have text but no reading structure (tags)",
+   "why": "Screen readers may read the text in the wrong order and can't identify headings, lists or tables.",
+   "fix": "In Word, use Save As \u203a PDF with \"Document structure tags for accessibility\" checked. For existing files, Adobe Acrobat's \"Make Accessible\" action can add tags.",
+   "pdfCount": 1,
+   "priorityByAi": true,
+   "pdfs": [
+    {
+     "url": "https://www.townofsample.example/docs/agenda-2026-11.pdf",
+     "fileName": "agenda-2026-11.pdf",
+     "linkText": "November agenda",
+     "foundOn": "https://www.townofsample.example/",
+     "foundOnTitle": "Town of Sample",
+     "pageCount": 1,
+     "lastModified": "Fri, 04 Dec 2026 16:37:57 GMT",
+     "problems": [
+      "untagged"
+     ],
+     "group": "now",
+     "reason": "Current council agenda"
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample",
+     "count": 1
+    }
+   ],
+   "instanceCount": 1,
+   "pageCount": 1
+  },
+  {
+   "id": "ai-alt-text",
+   "source": "ai",
+   "ruleId": "alt-text-quality",
+   "wcag": [
+    "1.1.1"
+   ],
+   "impact": "serious",
+   "title": "2 photo descriptions don't describe the photo",
+   "why": "These images have alt text, so automated checks pass them, but the text is a file name, too vague, or misses information shown in the image.",
+   "fix": "Review each suggestion below. If it's right, paste it into the image's alt text field in your site editor. If the image is decorative, mark it decorative instead.",
+   "images": [
+    {
+     "pageUrl": "https://www.townofsample.example/",
+     "pageTitle": "Town of Sample",
+     "src": "sample/IMG_4472.jpg",
+     "alt": "IMG_4472.jpg",
+     "verdict": "poor",
+     "reason": "The description is a camera file name.",
+     "suggestion": "Children playing in the splash pad at Veterans Park"
+    },
+    {
+     "pageUrl": "https://www.townofsample.example/",
+     "pageTitle": "Town of Sample",
+     "src": "sample/flyer.png",
+     "alt": "image",
+     "verdict": "poor",
+     "reason": "The flyer's dates and times aren't in the description.",
+     "suggestion": "Flyer: Town pool opens June 1, open daily 1\u20137 p.m."
+    }
+   ],
+   "pages": [
+    {
+     "url": "https://www.townofsample.example/",
+     "title": "Town of Sample"
+    }
+   ],
+   "instanceCount": 2,
+   "pageCount": 1
+  }
+ ],
+ "pages": [
+  {
+   "url": "https://www.townofsample.example/",
+   "title": "Town of Sample",
+   "issues": 3
+  },
+  {
+   "url": "https://www.townofsample.example/pay.html",
+   "title": "Pay",
+   "issues": 2
+  },
+  {
+   "url": "https://www.townofsample.example/about.html",
+   "title": "About Town of Sample",
+   "issues": 0
+  }
+ ]
+}
