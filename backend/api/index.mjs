@@ -14,6 +14,7 @@ const sqs = new SQSClient({});
 const { TABLE_NAME, BUCKET_NAME, QUEUE_URL } = process.env;
 const PER_IP_PER_DAY = Number(process.env.PER_IP_PER_DAY || 5);
 const PER_SITE_PER_DAY = Number(process.env.PER_SITE_PER_DAY || 3);
+const PER_EMAIL_PER_DAY = Number(process.env.PER_EMAIL_PER_DAY || 3);
 const GLOBAL_PER_DAY = Number(process.env.GLOBAL_PER_DAY || 100);
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS || 548); // ~18 months
 
@@ -64,6 +65,7 @@ async function startScan(event) {
   const site = url.hostname.replace(/^www\./, '');
   if (!(await underLimit(`ip#${ip}`, PER_IP_PER_DAY))) return json(429, { error: 'You\'ve reached today\'s limit of scans. Please try again tomorrow.' });
   if (!(await underLimit(`site#${site}`, PER_SITE_PER_DAY))) return json(429, { error: `${site} has already been scanned several times today. Please try again tomorrow.` });
+  if (email && !(await underLimit(`email#${email.toLowerCase()}`, PER_EMAIL_PER_DAY))) return json(429, { error: 'That email address has already received several reports today. Please try again tomorrow.' });
   if (!(await underLimit('global', GLOBAL_PER_DAY))) return json(429, { error: 'The checker is busy today. Please try again tomorrow.' });
 
   const id = randomUUID();

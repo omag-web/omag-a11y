@@ -24,8 +24,16 @@ export function isPrivateIp(ip) {
     const v = ip.toLowerCase();
     if (v === '::1' || v === '::') return true;
     if (v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80')) return true;
-    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
-    if (mapped) return isPrivateIp(mapped[1]);
+    // IPv4-mapped / translated forms: ::ffff:1.2.3.4, ::ffff:7f00:1, 64:ff9b::7f00:1, ::1.2.3.4
+    const dotted = v.match(/^(?:::ffff:|64:ff9b::|::)(\d+\.\d+\.\d+\.\d+)$/);
+    if (dotted) return isPrivateIp(dotted[1]);
+    const hex = v.match(/^(?:::ffff:|64:ff9b::|::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (hex) {
+      const hi = parseInt(hex[1], 16);
+      const lo = parseInt(hex[2], 16);
+      return isPrivateIp(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`);
+    }
+    if (v.startsWith('2001:db8') || v.startsWith('ff')) return true; // documentation, multicast
     return false;
   }
   return true;
@@ -52,4 +60,35 @@ export async function assertPublicHost(hostname, allowPrivate = false) {
   if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) {
     throw new Error(`${hostname} does not point to a public website.`);
   }
+}
+
+// ---- per-request guard used by the browser and the PDF fetcher ----
+const hostCache = new Map(); // hostname -> Promise<boolean public>
+
+/**
+ * True only for http(s) URLs on standard ports whose host resolves exclusively to
+ * public addresses. Every request the scanner makes goes through this, including
+ * redirects and things a scanned page's own scripts try to load.
+ */
+export async function isAllowedUrl(href, allowPrivate = false) {
+  let u;
+  try {
+    u = new URL(href);
+  } catch {
+    return false;
+  }
+  if (u.protocol === 'data:' || u.protocol === 'blob:') return true; // inline content, no network
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') return false;
+  if (allowPrivate) return true;
+  if (u.username || u.password) return false;
+  if (u.port && !['80', '443'].includes(u.port)) return false;
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (net.isIP(host)) return !isPrivateIp(host);
+  if (/^localhost$|\.localhost$|\.local$|\.internal$/i.test(host)) return false;
+  if (!hostCache.has(host)) {
+    hostCache.set(host, lookup(host, { all: true })
+      .then((addrs) => addrs.length > 0 && !addrs.some((a) => isPrivateIp(a.address)))
+      .catch(() => false));
+  }
+  return hostCache.get(host);
 }

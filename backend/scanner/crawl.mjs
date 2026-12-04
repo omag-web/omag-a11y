@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import { WCAG_TAGS } from './rules.mjs';
-import { assertPublicHost } from './safeurl.mjs';
+import { assertPublicHost, isAllowedUrl } from './safeurl.mjs';
 
 const require = createRequire(import.meta.url);
 const AXE_SOURCE = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
@@ -69,10 +69,21 @@ export async function crawlSite(browser, startUrl, opts = {}) {
   await page.setViewport({ width: 1280, height: 900 });
   // Block heavy media to keep the crawl fast; images still load for alt-text review.
   await page.setRequestInterception(true);
-  page.on('request', (req) => {
-    const t = req.resourceType();
-    if (t === 'media' || t === 'websocket') return req.abort();
-    req.continue();
+  // Every request (pages, redirects, scripts, images, a page's own fetch calls) must go
+  // to a public address on a standard web port. Blocks SSRF into the Lambda's internal
+  // runtime API (127.0.0.1) and other private ranges.
+  page.on('request', async (req) => {
+    try {
+      const t = req.resourceType();
+      if (t === 'media' || t === 'websocket' || t === 'eventsource') return await req.abort();
+      if (!(await isAllowedUrl(req.url(), allowPrivate))) {
+        log(`blocked request to non-public address: ${req.url().slice(0, 120)}`);
+        return await req.abort('blockedbyclient');
+      }
+      await req.continue();
+    } catch {
+      /* request already handled or page closed */
+    }
   });
 
   while (queue.length && pages.length < maxPages && Date.now() < deadline) {

@@ -1,0 +1,15 @@
+version: 2
+updates:
+  # The scanner opens untrusted websites in headless Chrome, so keep the browser,
+  # puppeteer and pdf.js current with security fixes.
+  - package-ecosystem: npm
+    directory: /backend/scanner
+    schedule:
+      interval: weekly
+    groups:
+      browser:
+        patterns: ["@sparticuz/chromium", "puppeteer-core"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
