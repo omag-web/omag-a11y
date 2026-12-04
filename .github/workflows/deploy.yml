@@ -24,7 +24,7 @@ jobs:
           use-installer: true
       - uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          role-to-assume: arn:aws:iam::237264540272:role/omag-a11y-deploy
           aws-region: us-east-1
       - name: Build
         run: sam build
