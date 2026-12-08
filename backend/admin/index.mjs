@@ -2,7 +2,7 @@
 //   GET /admin/scans   every scan with its summary, for the staff dashboard
 // Its role can only read the scans table and saved reports.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, ScanCommand, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { S3Client, GetObjectCommand } from '@aws-sdk/client-s3';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
@@ -54,7 +54,11 @@ export const handler = async (event) => {
     if (event.requestContext?.http?.method === 'GET' && event.rawPath === '/admin/scans') {
       const who = event.requestContext?.authorizer?.jwt?.claims?.email || 'unknown';
       console.log('admin scans viewed by', who);
-      return json(200, { scans: await listScans(), generatedAt: new Date().toISOString() });
+      const [scans, pricing] = await Promise.all([
+        listScans(),
+        ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: { id: 'config#pricing' } })).then((r) => r.Item || null).catch(() => null),
+      ]);
+      return json(200, { scans, pricing, generatedAt: new Date().toISOString() });
     }
     return json(404, { error: 'Not found' });
   } catch (e) {

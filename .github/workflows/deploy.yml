@@ -52,6 +52,13 @@ jobs:
               --query "Stacks[0].Outputs[?OutputKey=='${k%%:*}'].OutputValue" --output text)
             echo "${k##*:}=$v" >> "$GITHUB_OUTPUT"
           done
+      - name: Check the AI model's current price
+        continue-on-error: true
+        run: |
+          fn=$(aws cloudformation describe-stacks --stack-name omag-a11y \
+            --query "Stacks[0].Outputs[?OutputKey=='PricingFunctionName'].OutputValue" --output text)
+          aws lambda invoke --function-name "$fn" --cli-read-timeout 300 /tmp/price.json >/dev/null
+          cat /tmp/price.json; echo
       - name: Point web-audit.omag.org at GitHub Pages
         env:
           # Accept the zone ID as either a repo variable or a repo secret.

@@ -268,7 +268,21 @@
     return { text: 'OK', note: money(u.costUsd) };
   }
 
-  function aiSection(scans) {
+  function priceLine(pr) {
+    if (!pr) return el('p', { class: 'muted', style: 'margin:0;font-size:14px', text: 'Price check hasn\'t run yet. Costs use the default price from template.yaml until it does (it runs after each deploy and every morning).' });
+    var perM = '$' + Number(pr.inPerM).toFixed(3).replace(/0$/, '') + ' per 1M tokens in, $' + Number(pr.outPerM).toFixed(3).replace(/0$/, '') + ' per 1M tokens out';
+    var changed = pr.previousInPerM != null && pr.changedAt && daysAgo(pr.changedAt) <= 60
+      ? ' Price changed on ' + fmtDate(pr.changedAt) + ' (was $' + Number(pr.previousInPerM).toFixed(2) + ' / $' + Number(pr.previousOutPerM).toFixed(2) + ').' : '';
+    if (pr.status !== 'ok') {
+      return el('div', { class: 'error', role: 'status' }, [
+        el('strong', { text: 'We couldn\'t find the current AI price on ' + fmtDate(pr.checkedAt) + '. ' }),
+        'Cost estimates are using ' + perM + ' (' + pr.source + '). If AWS has changed its price list, ask your developer to check the price-check log.',
+      ]);
+    }
+    return el('p', { class: 'muted', style: 'margin:0;font-size:14px', text: 'Price used for new scans: ' + perM + '. From the ' + pr.source + ', checked ' + fmtDate(pr.checkedAt) + '.' + changed });
+  }
+
+  function aiSection(scans, pricing) {
     var tracked = scans.filter(function (s) { return s.aiUsage; });
     var monthKey = function (iso) { return iso.slice(0, 7); };
     var thisMonth = new Date().toISOString().slice(0, 7);
@@ -289,6 +303,7 @@
 
     return el('section', { class: 'card', style: 'display:flex;flex-direction:column;gap:14px' }, [
       el('h2', { text: 'AI usage' }),
+      priceLine(pricing),
       recentFail.length ? el('div', { class: 'error', role: 'status' }, [
         el('strong', { text: 'AI had trouble on ' + recentFail.length + (recentFail.length === 1 ? ' scan' : ' scans') + ' this week. ' }),
         'Those reports still went out, but without some or all of the AI suggestions. Most recent error: ',
@@ -307,7 +322,7 @@
             el('td', { text: compact(m.tokensIn) + ' / ' + compact(m.tokensOut) }), el('td', { text: money(m.cost) })]);
         })),
       ])]) : el('p', { class: 'muted', style: 'margin:0', text: 'No AI usage recorded yet. Usage tracking starts with scans run after December 8, 2026.' }),
-      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Costs are estimates from token counts and the model\'s list price. Your AWS bill is the final word, and the monthly AWS budget alert still applies.' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Costs are estimates: tokens used times the price at the time of each scan. Your AWS bill is the final word, and the monthly AWS budget alert still applies.' }),
     ]);
   }
 
@@ -378,7 +393,7 @@
       ]),
       townsTable(towns),
       problemsChart(commonProblems(towns), towns.length),
-      aiSection(scans),
+      aiSection(scans, data.pricing),
       recentScans(scans),
     );
   }

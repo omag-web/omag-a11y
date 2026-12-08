@@ -6,7 +6,7 @@ import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { runScan } from './scan.mjs';
-import { getUsage } from './ai.mjs';
+import { getUsage, setPrices } from './ai.mjs';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const s3 = new S3Client({});
@@ -70,6 +70,14 @@ async function processScan(id, context) {
   const { Item: scan } = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: { id } }));
   if (!scan) return console.warn('scan not found', id);
   if (scan.status === 'done') return;
+
+  // Use the latest price from the daily price check (falls back to the template default).
+  try {
+    const { Item: p } = await ddb.send(new GetCommand({ TableName: TABLE_NAME, Key: { id: 'config#pricing' } }));
+    setPrices(p);
+  } catch (e) {
+    console.warn('price lookup failed; using default', e.message);
+  }
 
   // Leave ~3 minutes after the crawl for the AI review and saving.
   const budgetMs = Math.max(context.getRemainingTimeInMillis() - 180_000, 120_000);

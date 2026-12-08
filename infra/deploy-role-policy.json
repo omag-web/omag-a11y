@@ -185,6 +185,23 @@
           "aws:ResourceTag/app": "omag-a11y"
         }
       }
+    },
+    {
+      "Sid": "ScheduleRulesForThisApp",
+      "Effect": "Allow",
+      "Action": [
+        "events:PutRule",
+        "events:DescribeRule",
+        "events:DeleteRule",
+        "events:PutTargets",
+        "events:RemoveTargets",
+        "events:ListTargetsByRule",
+        "events:TagResource",
+        "events:UntagResource",
+        "events:EnableRule",
+        "events:DisableRule"
+      ],
+      "Resource": "arn:aws:events:us-east-1:237264540272:rule/omag-a11y-*"
     }
   ]
 }

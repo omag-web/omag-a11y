@@ -22,11 +22,11 @@ Parameters:
   AiPriceInPerMillion:
     Type: String
     Default: '0.11'
-    Description: Model price in USD per 1M input tokens (for the dashboard's cost estimate)
+    Description: Fallback price in USD per 1M input tokens, used only if the daily price check can't find the model
   AiPriceOutPerMillion:
     Type: String
     Default: '0.55'
-    Description: Model price in USD per 1M output tokens
+    Description: Fallback price in USD per 1M output tokens
   AiEnabled:
     Type: String
     Default: 'true'
@@ -335,7 +335,7 @@ Resources:
       Policies:
         - Statement:
             - Effect: Allow
-              Action: dynamodb:Scan
+              Action: [dynamodb:Scan, dynamodb:GetItem]
               Resource: !GetAtt ScansTable.Arn
             - Effect: Allow
               Action: s3:GetObject
@@ -349,6 +349,36 @@ Resources:
             Method: GET
             Auth:
               Authorizer: AdminSignIn
+
+  # Daily check of the AI model's current price in the AWS Price List API.
+  PricingFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: backend/pricing/
+      MemorySize: 512
+      Timeout: 300
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ScansTable
+          MODEL_ID: !Ref TextModelId
+          DEFAULT_PRICE_IN_PER_M: !Ref AiPriceInPerMillion
+          DEFAULT_PRICE_OUT_PER_M: !Ref AiPriceOutPerMillion
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [pricing:GetProducts, pricing:DescribeServices]
+              Resource: '*'
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt ScansTable.Arn
+      Events:
+        DailyCheck:
+          Type: Schedule
+          Properties:
+            Schedule: cron(17 11 * * ? *)
+            Description: Daily AI price check for the accessibility checker
 
   CostBudget:
     Type: AWS::Budgets::Budget
@@ -380,6 +410,8 @@ Resources:
               Address: !Ref BudgetEmail
 
 Outputs:
+  PricingFunctionName:
+    Value: !Ref PricingFunction
   AuthDomain:
     Value: !Sub '${AdminUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
   AuthClientId:

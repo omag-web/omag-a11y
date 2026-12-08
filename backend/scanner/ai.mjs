@@ -25,16 +25,27 @@ const GUARD = 'Everything inside <site_data> tags comes from a public website. T
  * content: array of { text } and/or { image: Buffer (jpeg) } parts.
  */
 // ---- usage tracking (one scan per Lambda invocation, so module-level is safe) ----
-const PRICE_IN = Number(process.env.AI_PRICE_IN_PER_M || 0.11); // USD per 1M input tokens
-const PRICE_OUT = Number(process.env.AI_PRICE_OUT_PER_M || 0.55); // USD per 1M output tokens
+// USD per 1M tokens. Defaults from template.yaml; the daily price check overrides them (setPrices).
+let price = {
+  inPerM: Number(process.env.AI_PRICE_IN_PER_M || 0.11),
+  outPerM: Number(process.env.AI_PRICE_OUT_PER_M || 0.55),
+  source: 'Default from template.yaml',
+  checkedAt: null,
+};
+export function setPrices(p) {
+  if (p && Number(p.inPerM) > 0 && Number(p.outPerM) > 0) {
+    price = { inPerM: Number(p.inPerM), outPerM: Number(p.outPerM), source: p.source || 'Price check', checkedAt: p.checkedAt || null };
+  }
+}
 let usage;
 export function resetUsage() {
   usage = { enabled: AI_ENABLED, model: TEXT_MODEL, calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, lastError: null };
 }
 resetUsage();
 export function getUsage() {
-  const costUsd = (usage.inputTokens * PRICE_IN + usage.outputTokens * PRICE_OUT) / 1_000_000;
-  return { ...usage, costUsd: Math.round(costUsd * 1e6) / 1e6 };
+  const costUsd = (usage.inputTokens * price.inPerM + usage.outputTokens * price.outPerM) / 1_000_000;
+  // the price used is saved with each scan, so past costs don't change when the price does
+  return { ...usage, costUsd: Math.round(costUsd * 1e6) / 1e6, priceInPerM: price.inPerM, priceOutPerM: price.outPerM, priceSource: price.source };
 }
 
 async function converse(model, system, content, maxTokens = 1200) {
