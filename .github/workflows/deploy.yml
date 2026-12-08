@@ -121,6 +121,14 @@ jobs:
           print(json.dumps({"Changes": changes}))
           PY
           aws route53 change-resource-record-sets --hosted-zone-id "$zone" --change-batch file:///tmp/change.json
+      - name: Check the live site's security headers
+        continue-on-error: true
+        run: |
+          sleep 30
+          for u in https://web-audit.omag.org/ https://web-audit.omag.org/report.html https://web-audit.omag.org/no-such-page; do
+            echo "== $u"; curl -sS -o /dev/null -D - --compressed "$u" | grep -iE "^(HTTP|strict-transport|content-security|x-frame|x-content-type|referrer-policy|permissions-policy|cross-origin|content-encoding|cache-control|server)"
+          done
+          echo "== http redirect"; curl -sS -o /dev/null -D - http://web-audit.omag.org/ | grep -iE "^(HTTP|location)"
 
   pages:
     needs: backend
