@@ -28,6 +28,11 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::237264540272:role/omag-a11y-deploy
           aws-region: us-east-1
+      - name: DNS check (certificate authorities allowed for omag.org)
+        continue-on-error: true
+        run: |
+          for n in omag.org web-audit.omag.org; do echo "CAA $n:"; dig +short CAA "$n"; done
+          echo "web-audit CNAME:"; dig +short CNAME web-audit.omag.org
       - name: Build
         run: sam build
       - name: Deploy
