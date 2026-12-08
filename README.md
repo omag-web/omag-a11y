@@ -2,7 +2,7 @@
 
 A free tool for OMAG members. A town enters its website address and gets a plain-language report on what to fix to meet the ADA Title II web rule (WCAG 2.1 AA), with the easiest wins first.
 
-- **Member pages:** `docs/`, served by GitHub Pages at `web-audit.omag.org`
+- **Member pages:** `docs/`, served from S3 through CloudFront at `web-audit.omag.org` (security headers, compression, caching). GitHub Pages also publishes a copy at omag-web.github.io/omag-a11y.
 - **Sample report (no backend needed):** `report.html?id=sample`
 - **Backend:** AWS (stack `omag-a11y`, us-east-1), deployed by GitHub Actions on every push to `main`
 
