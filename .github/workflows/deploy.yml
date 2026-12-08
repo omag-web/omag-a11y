@@ -28,11 +28,27 @@ jobs:
         with:
           role-to-assume: arn:aws:iam::237264540272:role/omag-a11y-deploy
           aws-region: us-east-1
-      - name: DNS check (certificate authorities allowed for omag.org)
-        continue-on-error: true
+      - name: Prepare DNS so AWS can issue the certificate
+        env:
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID || secrets.HOSTED_ZONE_ID }}
         run: |
-          for n in omag.org web-audit.omag.org; do echo "CAA $n:"; dig +short CAA "$n"; done
-          echo "web-audit CNAME:"; dig +short CNAME web-audit.omag.org
+          # A CNAME to github.io makes certificate checks follow github.io's CAA rules, which
+          # don't allow Amazon. Swap it for GitHub Pages' direct addresses (site stays up);
+          # the CAA check then uses omag.org's rules, which do allow Amazon.
+          if [ -z "$HOSTED_ZONE_ID" ]; then exit 0; fi
+          zone="$(echo "${HOSTED_ZONE_ID#/hostedzone/}" | tr -d '[:space:]')"
+          existing=$(aws route53 list-resource-record-sets --hosted-zone-id "$zone" --start-record-name web-audit.omag.org --max-items 5 \
+            --query "ResourceRecordSets[?Name=='web-audit.omag.org.' && Type=='CNAME']" --output json)
+          if [ "$existing" = "[]" ]; then echo "No CNAME; nothing to do."; exit 0; fi
+          EXISTING="$existing" python3 - > /tmp/prep.json <<'PY'
+          import json, os
+          changes = [{"Action": "DELETE", "ResourceRecordSet": r} for r in json.loads(os.environ["EXISTING"])]
+          changes.append({"Action": "UPSERT", "ResourceRecordSet": {"Name": "web-audit.omag.org", "Type": "A", "TTL": 300,
+              "ResourceRecords": [{"Value": ip} for ip in ["185.199.108.153", "185.199.109.153", "185.199.110.153", "185.199.111.153"]]}})
+          print(json.dumps({"Changes": changes}))
+          PY
+          aws route53 change-resource-record-sets --hosted-zone-id "$zone" --change-batch file:///tmp/prep.json
+          sleep 60
       - name: Build
         run: sam build
       - name: Deploy
