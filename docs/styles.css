@@ -26,7 +26,7 @@ a:hover { color: var(--navy); }
 .brand b { font-weight: 800; font-size: 20px; letter-spacing: .04em; }
 .brand .rule { width: 1px; height: 22px; background: #5d7fa3; }
 .brand span { font-size: 15px; font-weight: 500; }
-.topbar a.btn-ghost { color: #fff; border: 1px solid #7f9fc0; }
+.topbar .btn-ghost { color: #fff; border: 1px solid #7f9fc0; }
 
 main { max-width: 1180px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 28px; }
 main.narrow { max-width: 860px; padding-top: 56px; }
@@ -169,3 +169,12 @@ footer.disclaimer { border-top: 1px solid var(--line); padding-top: 20px; font-s
 }
 
 #app { display: flex; flex-direction: column; gap: 22px; }
+
+/* staff dashboard */
+.sort { font: inherit; font-weight: 600; color: var(--muted); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.sort:hover { color: var(--navy); text-decoration: underline; }
+th[aria-sort="ascending"] .sort::after { content: " ▲"; }
+th[aria-sort="descending"] .sort::after { content: " ▼"; }
+.chip-followup { background: var(--ai-bg); color: var(--ai-ink); border-color: var(--ai-line); }
+.bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.bar-label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font-size: 15px; margin-bottom: 4px; }

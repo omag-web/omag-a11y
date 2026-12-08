@@ -44,6 +44,14 @@ The AI layer is optional. If Bedrock is off (`AI_ENABLED=false`) or a model call
 6. **Budget:** the stack creates a $25/month budget that emails `mburleson@omag.org` at 80% actual and 100% forecasted. It filters on the stack-name tag, so in Billing › Cost allocation tags, activate `aws:cloudformation:stack-name`.
 7. Push to `main`. Then check: open `https://web-audit.omag.org/report.html?id=sample`, and run a real scan of omag.org.
 
+## Staff dashboard
+
+`admin.html` is OMAG's internal dashboard: which member towns have checked their sites, whether each is improving since its first scan, who to follow up with, the most common problems across members, recent scans, and a CSV export.
+
+- Sign-in is a Cognito user pool (`omag-a11y-admins`), admin-created accounts only, optional authenticator-app MFA. The first admin (`AdminEmail` in `template.yaml`) gets an email invite on the first deploy.
+- Add staff in the AWS console: Cognito › User pools › omag-a11y-admins › Users › Create user (send an email invitation).
+- Data comes from `GET /admin/scans`, which API Gateway only serves with a valid sign-in. `AdminFunction` can only read the scans table and reports.
+
 ## Limits and safety
 
 - **Chrome is isolated.** `CrawlerFunction` is the only code that opens scanned sites or parses their PDFs, and its role has no AWS permissions beyond its own logs. `ScannerFunction` (DynamoDB, S3, Bedrock, SES) never runs untrusted content.

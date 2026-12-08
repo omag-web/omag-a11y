@@ -17,6 +17,8 @@ jobs:
       contents: read
     outputs:
       api_url: ${{ steps.out.outputs.api_url }}
+      auth_domain: ${{ steps.out.outputs.auth_domain }}
+      auth_client: ${{ steps.out.outputs.auth_client }}
     steps:
       - uses: actions/checkout@v4
       - uses: aws-actions/setup-sam@v2
@@ -45,6 +47,11 @@ jobs:
           url=$(aws cloudformation describe-stacks --stack-name omag-a11y \
             --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)
           echo "api_url=$url" >> "$GITHUB_OUTPUT"
+          for k in AuthDomain:auth_domain AuthClientId:auth_client; do
+            v=$(aws cloudformation describe-stacks --stack-name omag-a11y \
+              --query "Stacks[0].Outputs[?OutputKey=='${k%%:*}'].OutputValue" --output text)
+            echo "${k##*:}=$v" >> "$GITHUB_OUTPUT"
+          done
       - name: Point web-audit.omag.org at GitHub Pages
         env:
           # Accept the zone ID as either a repo variable or a repo secret.
@@ -73,8 +80,11 @@ jobs:
         env:
           API_URL: ${{ needs.backend.outputs.api_url }}
           TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          AUTH_DOMAIN: ${{ needs.backend.outputs.auth_domain }}
+          AUTH_CLIENT: ${{ needs.backend.outputs.auth_client }}
         run: |
           echo "window.OMAG_A11Y_API = '$API_URL';" > docs/config.js
+          echo "window.OMAG_A11Y_AUTH = { domain: '$AUTH_DOMAIN', clientId: '$AUTH_CLIENT' };" >> docs/config.js
           if [ -n "$TURNSTILE_SITE_KEY" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';" >> docs/config.js; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

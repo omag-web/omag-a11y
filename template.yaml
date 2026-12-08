@@ -31,6 +31,10 @@ Parameters:
     Default: ''
     NoEcho: true
     Description: Cloudflare Turnstile secret key. Leave blank to turn the bot check off.
+  AdminEmail:
+    Type: String
+    Default: mburleson@omag.org
+    Description: First dashboard admin. Gets an email invite with a temporary password.
   BudgetEmail:
     Type: String
     Default: mburleson@omag.org
@@ -211,17 +215,130 @@ Resources:
   HttpApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      Auth:
+        Authorizers:
+          AdminSignIn:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub 'https://cognito-idp.${AWS::Region}.amazonaws.com/${AdminUserPool}'
+              audience:
+                - !Ref AdminUserPoolClient
       CorsConfiguration:
         AllowOrigins:
           - !Ref SiteUrl
           - https://omag-web.github.io
           - http://localhost:8000
         AllowMethods: [GET, POST, OPTIONS]
-        AllowHeaders: [content-type]
+        AllowHeaders: [content-type, authorization]
         MaxAge: 600
       DefaultRouteSettings:
         ThrottlingBurstLimit: 20
         ThrottlingRateLimit: 10
+
+  # ---------- staff dashboard: sign-in and read-only data ----------
+  AdminUserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: omag-a11y-admins
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+        InviteMessageTemplate:
+          EmailSubject: Your OMAG Website Accessibility Checker dashboard sign-in
+          EmailMessage: 'You now have access to the OMAG Website Accessibility Checker staff dashboard. Your username is {username} and your temporary password is {####}. Sign in at https://web-audit.omag.org/admin.html'
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      MfaConfiguration: OPTIONAL
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: true
+          RequireUppercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          TemporaryPasswordValidityDays: 7
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - Name: verified_email
+            Priority: 1
+      UserPoolTags:
+        app: omag-a11y
+
+  AdminUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Properties:
+      Domain: !Sub 'omag-web-audit-${AWS::AccountId}'
+      UserPoolId: !Ref AdminUserPool
+
+  AdminUserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      ClientName: dashboard
+      GenerateSecret: false
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid, email]
+      SupportedIdentityProviders: [COGNITO]
+      CallbackURLs:
+        - !Sub '${SiteUrl}/admin.html'
+        - https://omag-web.github.io/omag-a11y/admin.html
+        - http://localhost:8000/admin.html
+      LogoutURLs:
+        - !Sub '${SiteUrl}/admin.html'
+        - https://omag-web.github.io/omag-a11y/admin.html
+        - http://localhost:8000/admin.html
+      IdTokenValidity: 8
+      AccessTokenValidity: 8
+      RefreshTokenValidity: 1
+      TokenValidityUnits:
+        IdToken: hours
+        AccessToken: hours
+        RefreshToken: days
+      PreventUserExistenceErrors: ENABLED
+      ExplicitAuthFlows: [ALLOW_REFRESH_TOKEN_AUTH, ALLOW_USER_SRP_AUTH]
+
+  FirstAdminUser:
+    Type: AWS::Cognito::UserPoolUser
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      Username: !Ref AdminEmail
+      DesiredDeliveryMediums: [EMAIL]
+      UserAttributes:
+        - Name: email
+          Value: !Ref AdminEmail
+        - Name: email_verified
+          Value: 'true'
+
+  AdminFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Runtime: nodejs22.x
+      Handler: index.handler
+      CodeUri: backend/admin/
+      MemorySize: 512
+      Timeout: 29
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ScansTable
+          BUCKET_NAME: !Ref ReportsBucket
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: dynamodb:Scan
+              Resource: !GetAtt ScansTable.Arn
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub '${ReportsBucket.Arn}/reports/*'
+      Events:
+        ListScans:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /admin/scans
+            Method: GET
+            Auth:
+              Authorizer: AdminSignIn
 
   CostBudget:
     Type: AWS::Budgets::Budget
@@ -253,6 +370,10 @@ Resources:
               Address: !Ref BudgetEmail
 
 Outputs:
+  AuthDomain:
+    Value: !Sub '${AdminUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+  AuthClientId:
+    Value: !Ref AdminUserPoolClient
   ApiUrl:
     Description: Put this in docs/config.js
     Value: !Sub 'https://${HttpApi}.execute-api.${AWS::Region}.amazonaws.com'

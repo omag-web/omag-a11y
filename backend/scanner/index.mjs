@@ -82,7 +82,8 @@ async function processScan(id, context) {
     });
     const key = `reports/${id}.json`;
     await s3.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key: key, Body: JSON.stringify(report), ContentType: 'application/json' }));
-    await setStatus(id, 'done', 'Report ready', { reportKey: key, site: report.site, stats: report.stats });
+    const findingSummary = report.findings.map((f) => ({ r: f.ruleId, t: f.title, e: f.effort || null, n: f.pdfCount || f.pageCount || 0, s: f.source }));
+    await setStatus(id, 'done', 'Report ready', { reportKey: key, site: report.site, stats: report.stats, findingSummary });
     await emailReport(scan, report).catch((e) => console.error('email failed', e));
   } catch (e) {
     console.error('scan failed', id, e);
