@@ -201,7 +201,7 @@
           el('td', { text: fmtDate(t.lastScanned) }),
           el('td', { text: String(t.scans) }),
           el('td', {}, [
-            el('a', { href: 'report.html?id=' + encodeURIComponent(t.latestId), target: '_blank', rel: 'noopener', text: 'Latest report' }),
+            el('a', { href: 'report.html?id=' + encodeURIComponent(t.latestId), target: '_blank', rel: 'noopener noreferrer', text: 'Latest report' }),
             t.contact ? el('div', { class: 'muted', style: 'font-size:13px;word-break:break-all', text: t.contact }) : null,
           ]),
         ]);
@@ -340,7 +340,7 @@
             el('td', { style: 'word-break:break-all', text: s.email || '—' }),
             el('td', {}, [el('span', { text: label[s.status] || s.status }), s.status === 'failed' && s.progress ? el('div', { class: 'muted', style: 'font-size:13px', text: s.progress }) : null]),
             (function () { var a = aiState(s); return el('td', {}, [el('div', { text: a.text }), el('div', { class: 'muted', style: 'font-size:13px', text: a.note })]); })(),
-            el('td', {}, [s.status === 'done' ? el('a', { href: 'report.html?id=' + encodeURIComponent(s.id), target: '_blank', rel: 'noopener', text: 'Open' }) : el('span', { class: 'muted', text: '—' })]),
+            el('td', {}, [s.status === 'done' ? el('a', { href: 'report.html?id=' + encodeURIComponent(s.id), target: '_blank', rel: 'noopener noreferrer', text: 'Open' }) : el('span', { class: 'muted', text: '—' })]),
           ]);
         })),
       ])]),

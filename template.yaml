@@ -237,7 +237,6 @@ Resources:
         AllowOrigins:
           - !Ref SiteUrl
           - https://omag-web.github.io
-          - http://localhost:8000
         AllowMethods: [GET, POST, OPTIONS]
         AllowHeaders: [content-type, authorization]
         MaxAge: 600
@@ -257,7 +256,7 @@ Resources:
           EmailMessage: 'You now have access to the OMAG Website Accessibility Checker staff dashboard. Your username is {username} and your temporary password is {####}. Sign in at https://web-audit.omag.org/admin.html'
       UsernameAttributes: [email]
       AutoVerifiedAttributes: [email]
-      MfaConfiguration: OPTIONAL
+      MfaConfiguration: 'ON'
       EnabledMfas: [SOFTWARE_TOKEN_MFA]
       Policies:
         PasswordPolicy:
@@ -293,11 +292,9 @@ Resources:
       CallbackURLs:
         - !Sub '${SiteUrl}/admin.html'
         - https://omag-web.github.io/omag-a11y/admin.html
-        - http://localhost:8000/admin.html
       LogoutURLs:
         - !Sub '${SiteUrl}/admin.html'
         - https://omag-web.github.io/omag-a11y/admin.html
-        - http://localhost:8000/admin.html
       IdTokenValidity: 8
       AccessTokenValidity: 8
       RefreshTokenValidity: 1

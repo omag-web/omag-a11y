@@ -7,9 +7,13 @@
 <meta name="description" content="A free tool for OMAG members: check your city or town website for accessibility problems and get a plain-English to-do list before the ADA Title II deadline.">
 <meta property="og:title" content="OMAG Website Accessibility Checker">
 <meta property="og:description" content="Free for OMAG members. Check your town's website and get a plain-English to-do list.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self'; connect-src 'self' https://*.execute-api.us-east-1.amazonaws.com https://*.amazoncognito.com; frame-src https://challenges.cloudflare.com; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#1f3d5c">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/atkinson-hyperlegible-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="canonical" href="https://web-audit.omag.org/">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
@@ -256,7 +260,7 @@
       <p>A free member service from OMAG, the Oklahoma Municipal Assurance Group.</p>
     </div>
     <nav class="footer-links" aria-label="Footer">
-      <a href="https://www.omag.org">OMAG home page</a>
+      <a href="https://www.omag.org" rel="noopener">OMAG home page</a>
       <a href="report.html?id=sample">Sample report</a>
       <a href="./#faq">Questions</a>
       <a href="admin.html">Staff sign-in</a>

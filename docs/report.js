@@ -152,7 +152,7 @@
       el('ul', {}, f.pages.map(function (p) {
         var href = safeHref(p.url);
         return el('li', {}, [
-          href ? el('a', { href: href, target: '_blank', rel: 'noopener', text: pageLabel(p) }) : pageLabel(p),
+          href ? el('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: pageLabel(p) }) : pageLabel(p),
           p.count > 1 ? el('span', { class: 'muted', text: ' (' + p.count + ' spots on this page)' }) : null,
         ]);
       })),
@@ -165,7 +165,7 @@
       el('summary', { text: 'For your web vendor: technical details' }),
       el('p', { style: 'margin:8px 0 0' }, [
         'Check: ' + (f.technical || f.ruleId) + (f.wcag && f.wcag.length ? ' (WCAG ' + f.wcag.join(', ') + ')' : '') + ' ',
-        safeHref(f.helpUrl) ? el('a', { href: f.helpUrl, target: '_blank', rel: 'noopener', text: 'Developer guidance' }) : null,
+        safeHref(f.helpUrl) ? el('a', { href: f.helpUrl, target: '_blank', rel: 'noopener noreferrer', text: 'Developer guidance' }) : null,
       ]),
       f.examples && f.examples.length ? el('p', { class: 'muted', style: 'margin:8px 0 0', text: 'Examples of the page code involved:' }) : null,
       el('div', {}, (f.examples || []).map(function (x) {
@@ -190,7 +190,7 @@
         el('ul', {}, items.slice(0, 25).map(function (p) {
           var href = safeHref(p.url);
           return el('li', {}, [
-            href ? el('a', { href: href, target: '_blank', rel: 'noopener', text: p.linkText || p.fileName }) : p.fileName,
+            href ? el('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: p.linkText || p.fileName }) : p.fileName,
             p.reason ? el('div', { class: 'muted', text: p.reason }) : null,
           ]);
         }).concat(items.length > 25 ? [el('li', { class: 'muted', text: '…and ' + (items.length - 25) + ' more' })] : [])),
@@ -205,12 +205,13 @@
 
   function altBlock(f) {
     return el('div', { class: 'block' }, [el('h4', { class: 'block-title', text: 'The pictures and our suggested descriptions' })].concat(f.images.map(function (im) {
-      var src = safeHref(im.src) || (/^sample\/[\w.-]+$/.test(im.src || '') ? im.src : null);
+      // only https images (no mixed content); bundled sample images are relative paths
+      var src = /^https:\/\//i.test(im.src || '') ? im.src : (/^sample\/[\w.-]+$/.test(im.src || '') ? im.src : null);
       var suggestion = im.verdict === 'decorative' ? '' : im.suggestion || '';
       return el('div', { class: 'alt-item' }, [
         src ? el('img', { src: src, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : null,
         el('div', { class: 'text' }, [
-          el('div', {}, [el('span', { class: 'muted', text: 'On the page: ' }), safeHref(im.pageUrl) ? el('a', { href: im.pageUrl, target: '_blank', rel: 'noopener', text: im.pageTitle || im.pageUrl }) : '']),
+          el('div', {}, [el('span', { class: 'muted', text: 'On the page: ' }), safeHref(im.pageUrl) ? el('a', { href: im.pageUrl, target: '_blank', rel: 'noopener noreferrer', text: im.pageTitle || im.pageUrl }) : '']),
           el('div', {}, [el('span', { class: 'muted', text: 'Description now: ' }), el('span', { class: 'quote', text: '"' + im.alt + '"' })]),
           im.verdict === 'decorative'
             ? el('div', {}, [el('strong', { text: 'Suggestion: ' }), 'This picture looks like decoration only. Mark it as "decorative" in your editor.'])
@@ -479,7 +480,7 @@
             el('tbody', {}, r.pages.map(function (p) {
               var href = safeHref(p.url);
               return el('tr', {}, [
-                el('td', {}, [href ? el('a', { href: href, target: '_blank', rel: 'noopener', text: pageLabel(p) }) : pageLabel(p)]),
+                el('td', {}, [href ? el('a', { href: href, target: '_blank', rel: 'noopener noreferrer', text: pageLabel(p) }) : pageLabel(p)]),
                 el('td', { text: p.issues ? String(p.issues) : 'None found' }),
               ]);
             })),

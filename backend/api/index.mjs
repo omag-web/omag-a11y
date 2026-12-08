@@ -38,7 +38,7 @@ async function passesBotCheck(token, ip) {
 }
 const RETENTION_DAYS = Number(process.env.RETENTION_DAYS || 548); // ~18 months
 
-const json = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+const json = (statusCode, body) => ({ statusCode, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'strict-transport-security': 'max-age=63072000; includeSubDomains', 'content-security-policy': "default-src 'none'; frame-ancestors 'none'", 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer' }, body: JSON.stringify(body) });
 
 /** Atomically bumps a daily counter; returns false if it's over the limit. */
 async function underLimit(key, limit) {
