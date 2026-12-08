@@ -6,6 +6,7 @@ import { SESv2Client, SendEmailCommand } from '@aws-sdk/client-sesv2';
 import { LambdaClient, InvokeCommand } from '@aws-sdk/client-lambda';
 import { NodeHttpHandler } from '@smithy/node-http-handler';
 import { runScan } from './scan.mjs';
+import { getUsage } from './ai.mjs';
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const s3 = new S3Client({});
@@ -83,11 +84,11 @@ async function processScan(id, context) {
     const key = `reports/${id}.json`;
     await s3.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key: key, Body: JSON.stringify(report), ContentType: 'application/json' }));
     const findingSummary = report.findings.map((f) => ({ r: f.ruleId, t: f.title, e: f.effort || null, n: f.pdfCount || f.pageCount || 0, s: f.source }));
-    await setStatus(id, 'done', 'Report ready', { reportKey: key, site: report.site, stats: report.stats, findingSummary });
+    await setStatus(id, 'done', 'Report ready', { reportKey: key, site: report.site, stats: report.stats, findingSummary, aiUsage: getUsage() });
     await emailReport(scan, report).catch((e) => console.error('email failed', e));
   } catch (e) {
     console.error('scan failed', id, e);
-    await setStatus(id, 'failed', String(e.message || e).slice(0, 300));
+    await setStatus(id, 'failed', String(e.message || e).slice(0, 300), { aiUsage: getUsage() });
   }
 }
 

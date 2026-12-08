@@ -1,10 +1,11 @@
 // One full scan: crawl (via the isolated crawler), AI review, report.
 // `crawler` is a function that runs crawlAndInspect: the Lambda passes one that
 // invokes the crawler Lambda; run-local.mjs passes the local function.
-import { reviewAltText, prioritizePdfs, writeSummary } from './ai.mjs';
+import { reviewAltText, prioritizePdfs, writeSummary, resetUsage } from './ai.mjs';
 import { buildReport } from './report.mjs';
 
 export async function runScan(scan, { crawler, maxPages = 40, budgetMs = 10 * 60 * 1000, log = console.log, onProgress = async () => {} }) {
+  resetUsage();
   await onProgress('scanning', 'Checking your pages and PDFs');
   const result = await crawler({ url: scan.url, maxPages, budgetMs });
   const crawl = {

@@ -19,6 +19,14 @@ Parameters:
     Type: String
     Default: openai.gpt-6-luna
     Description: Bedrock (Mantle) model that accepts images, for alt-text review
+  AiPriceInPerMillion:
+    Type: String
+    Default: '0.11'
+    Description: Model price in USD per 1M input tokens (for the dashboard's cost estimate)
+  AiPriceOutPerMillion:
+    Type: String
+    Default: '0.55'
+    Description: Model price in USD per 1M output tokens
   AiEnabled:
     Type: String
     Default: 'true'
@@ -134,6 +142,8 @@ Resources:
           TEXT_MODEL_ID: !Ref TextModelId
           VISION_MODEL_ID: !Ref VisionModelId
           AI_ENABLED: !Ref AiEnabled
+          AI_PRICE_IN_PER_M: !Ref AiPriceInPerMillion
+          AI_PRICE_OUT_PER_M: !Ref AiPriceOutPerMillion
           MAX_PAGES: !Ref MaxPages
       Policies:
         - Statement:

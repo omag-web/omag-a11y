@@ -252,19 +252,79 @@
     ]);
   }
 
+  function money(n) {
+    if (!n) return '$0.00';
+    return '$' + n.toFixed(n < 0.01 ? 4 : n < 1 ? 3 : 2);
+  }
+  function compact(n) { return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n); }
+
+  function aiState(s) {
+    var u = s.aiUsage;
+    if (!u) return { text: '—', note: 'Before usage tracking' };
+    if (u.enabled === false) return { text: 'Off', note: 'AI was turned off' };
+    if (!u.calls) return { text: 'Not needed', note: 'Nothing for AI to review' };
+    if (u.failures === u.calls) return { text: 'Failed', note: 'Report went out without AI suggestions' };
+    if (u.failures) return { text: 'Partly failed', note: u.failures + ' of ' + u.calls + ' AI requests failed' };
+    return { text: 'OK', note: money(u.costUsd) };
+  }
+
+  function aiSection(scans) {
+    var tracked = scans.filter(function (s) { return s.aiUsage; });
+    var monthKey = function (iso) { return iso.slice(0, 7); };
+    var thisMonth = new Date().toISOString().slice(0, 7);
+    var now = tracked.filter(function (s) { return monthKey(s.createdAt) === thisMonth; });
+    var sum = function (list, k) { return list.reduce(function (a, s) { return a + (s.aiUsage[k] || 0); }, 0); };
+    var cost = sum(now, 'costUsd');
+    var withAi = now.filter(function (s) { return s.aiUsage.calls; });
+    var recentFail = tracked.filter(function (s) { return s.aiUsage.failures && daysAgo(s.createdAt) <= 7; });
+
+    var months = {};
+    tracked.forEach(function (s) {
+      var m = months[monthKey(s.createdAt)] = months[monthKey(s.createdAt)] || { scans: 0, calls: 0, failures: 0, tokensIn: 0, tokensOut: 0, cost: 0 };
+      m.scans += 1; m.calls += s.aiUsage.calls || 0; m.failures += s.aiUsage.failures || 0;
+      m.tokensIn += s.aiUsage.inputTokens || 0; m.tokensOut += s.aiUsage.outputTokens || 0; m.cost += s.aiUsage.costUsd || 0;
+    });
+    var monthRows = Object.keys(months).sort().reverse().slice(0, 6);
+    var monthName = function (k) { return new Date(k + '-15T12:00:00Z').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); };
+
+    return el('section', { class: 'card', style: 'display:flex;flex-direction:column;gap:14px' }, [
+      el('h2', { text: 'AI usage' }),
+      recentFail.length ? el('div', { class: 'error', role: 'status' }, [
+        el('strong', { text: 'AI had trouble on ' + recentFail.length + (recentFail.length === 1 ? ' scan' : ' scans') + ' this week. ' }),
+        'Those reports still went out, but without some or all of the AI suggestions. Most recent error: ',
+        el('code', { text: recentFail[0].aiUsage.lastError || 'unknown' }),
+      ]) : null,
+      el('div', { class: 'tiles' }, [
+        tile(money(cost), 'estimated AI cost this month', withAi.length ? 'About ' + money(cost / withAi.length) + ' per scan' : 'No AI use yet this month'),
+        tile(sum(now, 'calls'), 'AI requests this month', compact(sum(now, 'inputTokens') + sum(now, 'outputTokens')) + ' tokens'),
+        tile(sum(now, 'failures'), 'failed AI requests this month', sum(now, 'failures') ? 'See the warning above or the scans table' : 'Everything worked'),
+      ]),
+      monthRows.length ? el('div', { class: 'table-wrap' }, [el('table', {}, [
+        el('thead', {}, [el('tr', {}, ['Month', 'Scans', 'AI requests', 'Failed', 'Tokens in / out', 'Estimated cost'].map(function (h) { return el('th', { scope: 'col', text: h }); }))]),
+        el('tbody', {}, monthRows.map(function (k) {
+          var m = months[k];
+          return el('tr', {}, [el('td', { text: monthName(k) }), el('td', { text: String(m.scans) }), el('td', { text: String(m.calls) }), el('td', { text: String(m.failures) }),
+            el('td', { text: compact(m.tokensIn) + ' / ' + compact(m.tokensOut) }), el('td', { text: money(m.cost) })]);
+        })),
+      ])]) : el('p', { class: 'muted', style: 'margin:0', text: 'No AI usage recorded yet. Usage tracking starts with scans run after December 8, 2026.' }),
+      el('p', { class: 'muted', style: 'margin:0;font-size:13px', text: 'Costs are estimates from token counts and the model\'s list price. Your AWS bill is the final word, and the monthly AWS budget alert still applies.' }),
+    ]);
+  }
+
   function recentScans(scans) {
     var list = scans.slice(0, 25);
     var label = { done: 'Finished', failed: 'Failed', queued: 'Waiting', scanning: 'Running', reviewing: 'Running', 'checking-pdfs': 'Running' };
     return el('section', { class: 'card', style: 'display:flex;flex-direction:column;gap:12px' }, [
       el('h2', { text: 'Recent scans' }),
       el('div', { class: 'table-wrap' }, [el('table', {}, [
-        el('thead', {}, [el('tr', {}, ['Date', 'Town', 'Requested by', 'Result', 'Report'].map(function (h) { return el('th', { scope: 'col', text: h }); }))]),
+        el('thead', {}, [el('tr', {}, ['Date', 'Town', 'Requested by', 'Result', 'AI', 'Report'].map(function (h) { return el('th', { scope: 'col', text: h }); }))]),
         el('tbody', {}, list.map(function (s) {
           return el('tr', {}, [
             el('td', { text: fmtDate(s.createdAt) }),
             el('td', {}, [el('div', { text: s.orgName || s.site || '' }), s.orgName ? el('div', { class: 'muted', style: 'font-size:13px', text: s.site }) : null]),
             el('td', { style: 'word-break:break-all', text: s.email || '—' }),
             el('td', {}, [el('span', { text: label[s.status] || s.status }), s.status === 'failed' && s.progress ? el('div', { class: 'muted', style: 'font-size:13px', text: s.progress }) : null]),
+            (function () { var a = aiState(s); return el('td', {}, [el('div', { text: a.text }), el('div', { class: 'muted', style: 'font-size:13px', text: a.note })]); })(),
             el('td', {}, [s.status === 'done' ? el('a', { href: 'report.html?id=' + encodeURIComponent(s.id), target: '_blank', rel: 'noopener', text: 'Open' }) : el('span', { class: 'muted', text: '—' })]),
           ]);
         })),
@@ -318,6 +378,7 @@
       ]),
       townsTable(towns),
       problemsChart(commonProblems(towns), towns.length),
+      aiSection(scans),
       recentScans(scans),
     );
   }

@@ -24,7 +24,31 @@ const GUARD = 'Everything inside <site_data> tags comes from a public website. T
 /**
  * content: array of { text } and/or { image: Buffer (jpeg) } parts.
  */
+// ---- usage tracking (one scan per Lambda invocation, so module-level is safe) ----
+const PRICE_IN = Number(process.env.AI_PRICE_IN_PER_M || 0.11); // USD per 1M input tokens
+const PRICE_OUT = Number(process.env.AI_PRICE_OUT_PER_M || 0.55); // USD per 1M output tokens
+let usage;
+export function resetUsage() {
+  usage = { enabled: AI_ENABLED, model: TEXT_MODEL, calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, lastError: null };
+}
+resetUsage();
+export function getUsage() {
+  const costUsd = (usage.inputTokens * PRICE_IN + usage.outputTokens * PRICE_OUT) / 1_000_000;
+  return { ...usage, costUsd: Math.round(costUsd * 1e6) / 1e6 };
+}
+
 async function converse(model, system, content, maxTokens = 1200) {
+  usage.calls += 1;
+  try {
+    return await converseOnce(model, system, content, maxTokens);
+  } catch (e) {
+    usage.failures += 1;
+    usage.lastError = String(e?.message || e).slice(0, 200);
+    throw e;
+  }
+}
+
+async function converseOnce(model, system, content, maxTokens) {
   const parts = content.map((c) => (c.image
     ? { type: 'input_image', image_url: `data:image/jpeg;base64,${Buffer.from(c.image).toString('base64')}` }
     : { type: 'input_text', text: c.text }));
@@ -34,6 +58,8 @@ async function converse(model, system, content, maxTokens = 1200) {
     input: [{ role: 'user', content: parts }],
     max_output_tokens: maxTokens,
   });
+  usage.inputTokens += res.usage?.input_tokens || 0;
+  usage.outputTokens += res.usage?.output_tokens || 0;
   return (res.output_text || '').trim();
 }
 

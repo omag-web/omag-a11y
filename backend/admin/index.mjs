@@ -34,7 +34,7 @@ async function listScans() {
       TableName: TABLE_NAME,
       ExclusiveStartKey,
       FilterExpression: 'attribute_exists(createdAt)', // skips the rate-limit counters
-      ProjectionExpression: 'id, site, #u, orgName, population, email, #s, progress, createdAt, updatedAt, stats, findingSummary, reportKey',
+      ProjectionExpression: 'id, site, #u, orgName, population, email, #s, progress, createdAt, updatedAt, stats, findingSummary, aiUsage, reportKey',
       ExpressionAttributeNames: { '#s': 'status', '#u': 'url' },
     }));
     items.push(...(res.Items || []));
