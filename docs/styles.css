@@ -425,3 +425,9 @@ html { scroll-padding-top: 90px; }
   .site-header .brand span { display: none; }
 }
 @media print { .site-header, .site-footer { position: static; } .site-nav, .footer-links { display: none; } }
+
+/* OMAG logo (white artwork; recolored to black on light backgrounds) */
+.logo { display: block; height: 34px; width: auto; }
+.logo-dark { filter: brightness(0); }
+.brand-light .logo { height: 38px; }
+@media (max-width: 600px) { .logo { height: 28px; } }
