@@ -9,15 +9,40 @@ export function deadlineFor(population) {
 
 const PDF_TEXT = {
   scanned: {
-    title: 'Some PDFs are scanned pictures, not text',
-    why: 'A screen reader opens these and finds nothing to read. Search engines can\'t read them either.',
-    fix: 'For new documents, save straight from Word or Google Docs as a PDF instead of scanning a printout. For old ones, run them through text recognition (OCR) in Adobe Acrobat, or move them to a clearly marked archive page.',
+    title: 'Some PDF documents are just pictures of paper',
+    why: 'These PDFs were made by scanning a printed page, so there\'s no real text inside, only a photo of it. A screen reader (the program blind visitors use to hear documents) finds nothing to read, and Google can\'t search them either.',
+    affects: ['People who are blind', 'People with low vision', 'Everyone searching your site'],
+    effort: 'medium',
+    owner: 'you',
+    steps: [
+      'Going forward, save documents straight from Word or Google Docs as a PDF (File › Save As › PDF) instead of printing and scanning them.',
+      'For the most-used scanned files, open them in Adobe Acrobat and use "Scan & OCR" › "Recognize text." That turns the picture back into real text.',
+      'For old files nobody needs anymore (past minutes, old agendas), move them to a page clearly labeled "Archive." Archived documents may be exempt from the rule.',
+    ],
   },
   untagged: {
-    title: 'Some PDFs have text but no reading structure (tags)',
-    why: 'Screen readers may read the text in the wrong order and can\'t identify headings, lists or tables.',
-    fix: 'In Word, use Save As › PDF with "Document structure tags for accessibility" checked. For existing files, Adobe Acrobat\'s "Make Accessible" action can add tags.',
+    title: 'Some PDF documents are missing their "reading order"',
+    why: 'These PDFs have real text, but no hidden map of headings, lists and tables. Screen readers may read them out of order or run everything together.',
+    affects: ['People who are blind'],
+    effort: 'medium',
+    owner: 'you',
+    steps: [
+      'Going forward, in Word choose File › Save As › PDF, click "Options," and check "Document structure tags for accessibility." Google Docs and newer Word versions often do this automatically.',
+      'For existing files, open them in Adobe Acrobat and run "Make Accessible" (under Accessibility tools).',
+    ],
   },
+};
+
+const ALT_TEXT = {
+  why: 'These pictures do have a description, so a computer check passes them. But the description is a file name, too vague, or leaves out information that\'s in the picture (like the date on a flyer). Blind visitors miss what the picture is telling everyone else.',
+  affects: ['People who are blind'],
+  effort: 'easy',
+  owner: 'you',
+  steps: [
+    'Look at each picture below next to our suggested description.',
+    'If the suggestion is right, click "Copy suggestion," open the picture in your website editor, and paste it into the "alt text" or "image description" box.',
+    'If the picture is only decoration, mark it as "decorative" instead.',
+  ],
 };
 
 export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summary }) {
@@ -68,6 +93,8 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
       wcag: kind === 'scanned' ? ['1.1.1', '1.3.1'] : ['1.3.1', '1.3.2'],
       impact: kind === 'scanned' ? 'critical' : 'serious',
       ...PDF_TEXT[kind],
+      fix: PDF_TEXT[kind].steps.join(' '),
+      technical: kind === 'scanned' ? 'PDF has no text layer (image-only); fails WCAG 1.1.1 and 1.3.1' : 'PDF has no tag structure; fails WCAG 1.3.1 and 1.3.2',
       pdfCount: list.length,
       priorityByAi: !!pdfPriority?.ai,
       pdfs: list,
@@ -86,9 +113,10 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
       ruleId: 'alt-text-quality',
       wcag: ['1.1.1'],
       impact: 'serious',
-      title: altFindings.length === 1 ? 'A photo description doesn\'t describe the photo' : `${altFindings.length} photo descriptions don't describe the photo`,
-      why: 'These images have alt text, so automated checks pass them, but the text is a file name, too vague, or misses information shown in the image.',
-      fix: 'Review each suggestion below. If it\'s right, paste it into the image\'s alt text field in your site editor. If the image is decorative, mark it decorative instead.',
+      title: altFindings.length === 1 ? 'A picture\'s description doesn\'t match the picture' : `${altFindings.length} pictures have descriptions that don't match the picture`,
+      ...ALT_TEXT,
+      fix: ALT_TEXT.steps.join(' '),
+      technical: 'Image alternative text present but not meaningful (WCAG 1.1.1), per AI review of the image',
       images: altFindings.map((a) => ({ pageUrl: a.pageUrl, pageTitle: a.pageTitle, src: a.src, alt: a.alt, verdict: a.verdict, reason: a.reason, suggestion: a.suggestion })),
       pages: [...new Map(altFindings.map((a) => [a.pageUrl, { url: a.pageUrl, title: a.pageTitle }])).values()],
       instanceCount: altFindings.length,
@@ -104,6 +132,8 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
   const stats = {
     pagesScanned: crawl.pages.length,
     pagesPassing: passingPages,
+    issueTypes: findings.length,
+    quickFixes: findings.filter((f) => f.effort === 'easy').length,
     problemsToFix: automated.reduce((n, f) => n + (f.ruleId.startsWith('pdf-') ? f.pdfCount : f.pageCount), 0),
     aiSuggestions: altFindings.length,
     pdfPriorityByAi: !!pdfPriority?.ai,
@@ -116,7 +146,7 @@ export function buildReport({ scan, crawl, pdfs, pdfPriority, altFindings, summa
   };
 
   return {
-    version: 1,
+    version: 2,
     id: scan.id,
     site: new URL(crawl.startUrl).hostname.replace(/^www\./, ''),
     startUrl: crawl.startUrl,

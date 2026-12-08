@@ -38,20 +38,26 @@ async function emailReport(scan, report) {
   if (!FROM_EMAIL || !scan.email) return;
   const link = `${SITE_URL.replace(/\/$/, '')}/report.html?id=${encodeURIComponent(scan.id)}`;
   const s = report.stats;
+  const kinds = report.findings.length;
+  const quick = report.findings.filter((f) => f.effort === 'easy').length;
+  const line1 = kinds ? `We found ${kinds} kind${kinds === 1 ? '' : 's'} of problems${quick ? `, and ${quick} of them are quick fixes you can likely do yourself` : ''}.` : 'Good news: our checks didn\'t find any problems.';
   const text = `Your website accessibility report for ${report.site} is ready.
 
-${s.pagesScanned} pages and ${s.pdfsChecked} PDFs checked.
-${s.problemsToFix} problems to fix · ${s.aiSuggestions} AI suggestions to review · ${s.pdfsUnreadable} PDFs a screen reader can't read.
+We checked ${s.pagesScanned} pages and ${s.pdfsChecked} PDF documents.
+${line1}
+
+The report explains each problem in plain English, who it affects, and how to fix it, step by step.
 
 View your report: ${link}
 
-This report is a risk-reduction tool from OMAG, not a legal certification of compliance.`;
-  const html = `<div style="font-family:Arial,sans-serif;color:#1c2733;max-width:560px">
-<p style="font-size:18px;font-weight:bold;color:#1f3d5c">Your accessibility report for ${report.site} is ready</p>
-<p>${s.pagesScanned} pages and ${s.pdfsChecked} PDFs checked.</p>
-<ul><li><b>${s.problemsToFix}</b> problems to fix</li><li><b>${s.aiSuggestions}</b> AI suggestions to review</li><li><b>${s.pdfsUnreadable}</b> PDFs a screen reader can't read</li></ul>
+This report is a tool from OMAG to help you find and fix common problems. It is not a legal sign-off that your website meets the law.`;
+  const html = `<div style="font-family:Arial,sans-serif;color:#1c2733;max-width:560px;font-size:16px;line-height:1.5">
+<p style="font-size:20px;font-weight:bold;color:#1f3d5c">Your website accessibility report is ready</p>
+<p>We checked <b>${s.pagesScanned} pages</b> and <b>${s.pdfsChecked} PDF documents</b> on ${report.site}.</p>
+<p>${line1}</p>
+<p>The report explains each problem in plain English, who it affects, and how to fix it, step by step.</p>
 <p><a href="${link}" style="display:inline-block;background:#3a6a9a;color:#fff;padding:12px 18px;border-radius:6px;text-decoration:none;font-weight:bold">View your report</a></p>
-<p style="font-size:12px;color:#4a5a6b">This report is a risk-reduction tool from OMAG, not a legal certification of compliance.</p></div>`;
+<p style="font-size:13px;color:#4a5a6b">This report is a tool from OMAG to help you find and fix common problems. It is not a legal sign-off that your website meets the law.</p></div>`;
   await ses.send(new SendEmailCommand({
     FromEmailAddress: FROM_EMAIL,
     Destination: { ToAddresses: [scan.email] },

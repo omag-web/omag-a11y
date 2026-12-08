@@ -83,7 +83,7 @@ export async function reviewAltText(images, log = () => {}) {
   if (!AI_ENABLED || !images.length) return [];
   const system = `You review image descriptions (alt text) on a city or town government website for accessibility.
 For the image shown, decide if the current alt text gives a blind resident the information the image conveys in context.
-Reply with JSON only: {"verdict":"good"|"poor"|"decorative","reason":"one short plain-English sentence","suggestion":"better alt text under 125 characters, or empty"}
+Reply with JSON only: {"verdict":"good"|"poor"|"decorative","reason":"one short sentence a non-technical town clerk would understand, no jargon","suggestion":"better alt text under 125 characters, or empty"}
 - "good": the alt text is accurate and useful. Be generous; minor wording is fine.
 - "poor": it's a file name, generic ("image", "photo", "logo"), wrong, or misses text that appears in the image (flyers, notices, hours).
 - "decorative": purely visual with no information; it should be marked decorative (alt="").
@@ -130,7 +130,7 @@ Groups:
 - "soon": still relevant but less used: recent reports, budgets, newsletters, policies.
 - "archive": old minutes, past agendas, superseded documents. These may qualify for the ADA rule's archived-content exception if moved to a clearly marked archive area and left unchanged.
 Today is ${new Date().toISOString().slice(0, 10)}.
-Reply with JSON only: {"items":[{"i":0,"group":"now","reason":"under 12 words"}]} covering every item.`;
+Reply with JSON only: {"items":[{"i":0,"group":"now","reason":"under 12 plain everyday words"}]} covering every item.`;
   try {
     const text = await converse(TEXT_MODEL, system, [{ text: `<site_data>\n${JSON.stringify(list)}\n</site_data>` }], 6000);
     const j = parseJson(text);
@@ -152,8 +152,10 @@ Reply with JSON only: {"items":[{"i":0,"group":"now","reason":"under 12 words"}]
 /** A short plain-language overview for the top of the report. */
 export async function writeSummary(facts, log = () => {}) {
   if (!AI_ENABLED) return null;
-  const system = `Write a 2–3 sentence overview of a website accessibility scan for a small-town clerk or city manager in Oklahoma.
-Plain English, no jargon, no WCAG numbers, calm and practical, not alarming. Name the one or two changes that would help the most people.
+  const system = `Write a 2–3 sentence overview of a website accessibility scan for a small-town clerk or city manager in Oklahoma who is not a web expert.
+Write at an 8th-grade reading level. Use everyday words: say "text that's too light to read," not "contrast"; "picture descriptions," not "alt text"; "PDF documents," not "tags." No acronyms, no WCAG numbers.
+If you mention screen readers, call them "screen readers (programs that read pages out loud)."
+Be calm and encouraging, not alarming. Name the one or two fixes that would help the most residents, and say if a single settings change could fix many pages.
 Do not claim the site is or isn't legally compliant. Reply with the overview text only.`;
   try {
     const text = cleanAiText(await converse(TEXT_MODEL, system, [{ text: `<site_data>\n${JSON.stringify(facts)}\n</site_data>` }], 3000), 700);

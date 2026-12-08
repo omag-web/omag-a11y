@@ -1,10 +1,10 @@
 {
- "version": 1,
+ "version": 2,
  "id": "sample",
  "site": "townofsample.example",
  "startUrl": "https://www.townofsample.example/",
  "orgName": "Town of Sample",
- "scannedAt": "2026-12-04T16:41:43.892Z",
+ "scannedAt": "2026-12-08T14:22:35.946Z",
  "deadline": {
   "date": "2028-04-26",
   "label": "April 26, 2028",
@@ -14,6 +14,8 @@
  "stats": {
   "pagesScanned": 3,
   "pagesPassing": 1,
+  "issueTypes": 8,
+  "quickFixes": 4,
   "problemsToFix": 7,
   "aiSuggestions": 2,
   "pdfPriorityByAi": true,
@@ -24,7 +26,7 @@
   "pdfsSkipped": 0,
   "imagesReviewed": 2
  },
- "summary": "Your site is in fair shape: most problems come from a few site-wide settings, so a handful of changes will fix many pages at once. Start with the button colors and the unlabeled payment form, since those affect residents trying to pay bills.",
+ "summary": "Your website is off to a fair start. The biggest help to residents would be darker text on your green buttons and labels on the online payment form, since those affect people trying to pay their bills. Some problems come from site-wide settings, so one change can fix many pages at once.",
  "findings": [
   {
    "id": "auto-button-name",
@@ -36,9 +38,18 @@
    "impact": "critical",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI",
    "technical": "Buttons must have discernible text",
-   "title": "Some buttons have no readable name",
-   "why": "A screen reader user hears \"button\" with no idea what it does.",
-   "fix": "Give each button visible text, or an accessible label if it only shows an icon (like a search magnifying glass or menu icon).",
+   "title": "Some buttons don't say what they do",
+   "why": "Buttons that show only an icon (like a magnifying glass or three lines for a menu) are announced as just \"button.\" A blind visitor can't tell what they do.",
+   "affects": [
+    "People who are blind"
+   ],
+   "effort": "vendor",
+   "owner": "vendor",
+   "steps": [
+    "Send this item to your web vendor and ask them to add a label to each icon-only button, like \"Search\" or \"Open menu.\""
+   ],
+   "fix": "Send this item to your web vendor and ask them to add a label to each icon-only button, like \"Search\" or \"Open menu.\"",
+   "plainLanguage": true,
    "pages": [
     {
      "url": "https://www.townofsample.example/pay.html",
@@ -66,9 +77,21 @@
    "impact": "critical",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label?application=axeAPI",
    "technical": "Form elements must have labels",
-   "title": "Form boxes have no labels",
-   "why": "A screen reader announces \"edit text, blank\" with no clue whether to type a name, an address, or a phone number.",
-   "fix": "Give every form field a visible label. If the form comes from an outside service (payments, permits, work orders), send this finding to that vendor.",
+   "title": "Some form boxes don't say what to type",
+   "why": "When a blind visitor reaches these boxes, they hear \"edit text, blank\" with no clue whether to type a name, an address or a phone number. They can't fill out the form.",
+   "affects": [
+    "People who are blind",
+    "Older residents"
+   ],
+   "effort": "medium",
+   "owner": "either",
+   "steps": [
+    "Open each form listed below in your website editor.",
+    "Give every box a visible label above it, like \"Your name\" or \"Street address.\" Don't rely on gray hint text inside the box.",
+    "If the form comes from an outside company (online payments, permits, work orders), send this item to that company."
+   ],
+   "fix": "Open each form listed below in your website editor. Give every box a visible label above it, like \"Your name\" or \"Street address.\" Don't rely on gray hint text inside the box. If the form comes from an outside company (online payments, permits, work orders), send this item to that company.",
+   "plainLanguage": true,
    "pages": [
     {
      "url": "https://www.townofsample.example/pay.html",
@@ -100,9 +123,22 @@
     "1.3.1"
    ],
    "impact": "critical",
-   "title": "Some PDFs are scanned pictures, not text",
-   "why": "A screen reader opens these and finds nothing to read. Search engines can't read them either.",
-   "fix": "For new documents, save straight from Word or Google Docs as a PDF instead of scanning a printout. For old ones, run them through text recognition (OCR) in Adobe Acrobat, or move them to a clearly marked archive page.",
+   "title": "Some PDF documents are just pictures of paper",
+   "why": "These PDFs were made by scanning a printed page, so there's no real text inside, only a photo of it. A screen reader (the program blind visitors use to hear documents) finds nothing to read, and Google can't search them either.",
+   "affects": [
+    "People who are blind",
+    "People with low vision",
+    "Everyone searching your site"
+   ],
+   "effort": "medium",
+   "owner": "you",
+   "steps": [
+    "Going forward, save documents straight from Word or Google Docs as a PDF (File \u203a Save As \u203a PDF) instead of printing and scanning them.",
+    "For the most-used scanned files, open them in Adobe Acrobat and use \"Scan & OCR\" \u203a \"Recognize text.\" That turns the picture back into real text.",
+    "For old files nobody needs anymore (past minutes, old agendas), move them to a page clearly labeled \"Archive.\" Archived documents may be exempt from the rule."
+   ],
+   "fix": "Going forward, save documents straight from Word or Google Docs as a PDF (File \u203a Save As \u203a PDF) instead of printing and scanning them. For the most-used scanned files, open them in Adobe Acrobat and use \"Scan & OCR\" \u203a \"Recognize text.\" That turns the picture back into real text. For old files nobody needs anymore (past minutes, old agendas), move them to a page clearly labeled \"Archive.\" Archived documents may be exempt from the rule.",
+   "technical": "PDF has no text layer (image-only); fails WCAG 1.1.1 and 1.3.1",
    "pdfCount": 1,
    "priorityByAi": true,
    "pdfs": [
@@ -111,20 +147,20 @@
      "fileName": "minutes-2019-03.pdf",
      "linkText": "March 2019 minutes",
      "foundOn": "https://www.townofsample.example/",
-     "foundOnTitle": "Town of Sample",
+     "foundOnTitle": "Town of Test",
      "pageCount": 1,
      "lastModified": "Fri, 04 Dec 2026 16:37:57 GMT",
      "problems": [
       "scanned"
      ],
      "group": "archive",
-     "reason": "Minutes from 2019"
+     "reason": "Meeting minutes from 2019"
     }
    ],
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample",
+     "title": "Town of Test",
      "count": 1
     }
    ],
@@ -141,13 +177,26 @@
    "impact": "serious",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
    "technical": "Elements must meet minimum color contrast ratio thresholds",
-   "title": "Some text is too light to read against its background",
-   "why": "People with low vision, older residents, or anyone on a phone in bright sun may not be able to read it.",
-   "fix": "Darken the text color or the background (or both) in your site styles. One style change usually fixes every page that uses it. Aim for a contrast ratio of at least 4.5 to 1.",
+   "title": "Some text is hard to read because it's too light",
+   "why": "Light gray text on white, or white text on a pale button, blurs together. Many residents can't read it, especially on a phone outside.",
+   "affects": [
+    "People with low vision",
+    "Older residents",
+    "Anyone on a phone"
+   ],
+   "effort": "easy",
+   "owner": "either",
+   "steps": [
+    "Open your website editor and find the site-wide color or style settings.",
+    "Make the text color darker, or the background darker behind white text. Dark gray or black on white is always safe.",
+    "Check the pages listed below. One style change often fixes every page at once."
+   ],
+   "fix": "Open your website editor and find the site-wide color or style settings. Make the text color darker, or the background darker behind white text. Dark gray or black on white is always safe. Check the pages listed below. One style change often fixes every page at once.",
+   "plainLanguage": true,
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample",
+     "title": "Town of Test",
      "count": 1
     }
    ],
@@ -171,13 +220,23 @@
    "impact": "serious",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI",
    "technical": "<html> element must have a lang attribute",
-   "title": "Pages don't say what language they're in",
-   "why": "Screen readers may read English text with the wrong pronunciation rules.",
-   "fix": "Set the site language to English in your site settings. If you can't, ask your web vendor to add lang=\"en\" to the page template. It's a one-line fix for the whole site.",
+   "title": "The website doesn't say what language it's in",
+   "why": "Screen readers (the programs blind visitors use to hear pages) may mispronounce every word because they don't know the page is in English.",
+   "affects": [
+    "People who are blind"
+   ],
+   "effort": "easy",
+   "owner": "either",
+   "steps": [
+    "Look in your website's general settings for \"Language\" and set it to English.",
+    "If there's no such setting, send this item to your web vendor. It's a one-line fix that covers the whole site."
+   ],
+   "fix": "Look in your website's general settings for \"Language\" and set it to English. If there's no such setting, send this item to your web vendor. It's a one-line fix that covers the whole site.",
+   "plainLanguage": true,
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample",
+     "title": "Town of Test",
      "count": 1
     }
    ],
@@ -202,13 +261,24 @@
    "impact": "serious",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/link-name?application=axeAPI",
    "technical": "Links must have discernible text",
-   "title": "Some links have no readable name",
-   "why": "Screen readers announce these as \"link\" with no hint of where they go. This usually happens with icon-only links like social media logos.",
-   "fix": "Add a text label to each icon link (for example \"Facebook page\"). Most site builders have a field for this on social icons and image links.",
+   "title": "Some links don't say where they go",
+   "why": "These are usually icons, like the Facebook or email logo. A blind visitor hears only \"link,\" with no idea where it leads.",
+   "affects": [
+    "People who are blind"
+   ],
+   "effort": "easy",
+   "owner": "either",
+   "steps": [
+    "Find the icon links on the pages listed below (social media icons are the usual culprits).",
+    "In your editor, add a label to each one, like \"Town of Example on Facebook.\"",
+    "If you can't find a place to type a label, send this item to your web vendor."
+   ],
+   "fix": "Find the icon links on the pages listed below (social media icons are the usual culprits). In your editor, add a label to each one, like \"Town of Example on Facebook.\" If you can't find a place to type a label, send this item to your web vendor.",
+   "plainLanguage": true,
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample",
+     "title": "Town of Test",
      "count": 1
     }
    ],
@@ -231,9 +301,19 @@
     "1.3.2"
    ],
    "impact": "serious",
-   "title": "Some PDFs have text but no reading structure (tags)",
-   "why": "Screen readers may read the text in the wrong order and can't identify headings, lists or tables.",
-   "fix": "In Word, use Save As \u203a PDF with \"Document structure tags for accessibility\" checked. For existing files, Adobe Acrobat's \"Make Accessible\" action can add tags.",
+   "title": "Some PDF documents are missing their \"reading order\"",
+   "why": "These PDFs have real text, but no hidden map of headings, lists and tables. Screen readers may read them out of order or run everything together.",
+   "affects": [
+    "People who are blind"
+   ],
+   "effort": "medium",
+   "owner": "you",
+   "steps": [
+    "Going forward, in Word choose File \u203a Save As \u203a PDF, click \"Options,\" and check \"Document structure tags for accessibility.\" Google Docs and newer Word versions often do this automatically.",
+    "For existing files, open them in Adobe Acrobat and run \"Make Accessible\" (under Accessibility tools)."
+   ],
+   "fix": "Going forward, in Word choose File \u203a Save As \u203a PDF, click \"Options,\" and check \"Document structure tags for accessibility.\" Google Docs and newer Word versions often do this automatically. For existing files, open them in Adobe Acrobat and run \"Make Accessible\" (under Accessibility tools).",
+   "technical": "PDF has no tag structure; fails WCAG 1.3.1 and 1.3.2",
    "pdfCount": 1,
    "priorityByAi": true,
    "pdfs": [
@@ -242,7 +322,7 @@
      "fileName": "agenda-2026-11.pdf",
      "linkText": "November agenda",
      "foundOn": "https://www.townofsample.example/",
-     "foundOnTitle": "Town of Sample",
+     "foundOnTitle": "Town of Test",
      "pageCount": 1,
      "lastModified": "Fri, 04 Dec 2026 16:37:57 GMT",
      "problems": [
@@ -255,7 +335,7 @@
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample",
+     "title": "Town of Test",
      "count": 1
     }
    ],
@@ -270,33 +350,44 @@
     "1.1.1"
    ],
    "impact": "serious",
-   "title": "2 photo descriptions don't describe the photo",
-   "why": "These images have alt text, so automated checks pass them, but the text is a file name, too vague, or misses information shown in the image.",
-   "fix": "Review each suggestion below. If it's right, paste it into the image's alt text field in your site editor. If the image is decorative, mark it decorative instead.",
+   "title": "2 pictures have descriptions that don't match the picture",
+   "why": "These pictures do have a description, so a computer check passes them. But the description is a file name, too vague, or leaves out information that's in the picture (like the date on a flyer). Blind visitors miss what the picture is telling everyone else.",
+   "affects": [
+    "People who are blind"
+   ],
+   "effort": "easy",
+   "owner": "you",
+   "steps": [
+    "Look at each picture below next to our suggested description.",
+    "If the suggestion is right, click \"Copy suggestion,\" open the picture in your website editor, and paste it into the \"alt text\" or \"image description\" box.",
+    "If the picture is only decoration, mark it as \"decorative\" instead."
+   ],
+   "fix": "Look at each picture below next to our suggested description. If the suggestion is right, click \"Copy suggestion,\" open the picture in your website editor, and paste it into the \"alt text\" or \"image description\" box. If the picture is only decoration, mark it as \"decorative\" instead.",
+   "technical": "Image alternative text present but not meaningful (WCAG 1.1.1), per AI review of the image",
    "images": [
     {
      "pageUrl": "https://www.townofsample.example/",
-     "pageTitle": "Town of Sample",
+     "pageTitle": "Town of Test",
      "src": "sample/IMG_4472.jpg",
      "alt": "IMG_4472.jpg",
      "verdict": "poor",
-     "reason": "The description is a camera file name.",
+     "reason": "The description is just the camera's file name, so it tells visitors nothing.",
      "suggestion": "Children playing in the splash pad at Veterans Park"
     },
     {
      "pageUrl": "https://www.townofsample.example/",
-     "pageTitle": "Town of Sample",
+     "pageTitle": "Town of Test",
      "src": "sample/flyer.png",
      "alt": "image",
      "verdict": "poor",
-     "reason": "The flyer's dates and times aren't in the description.",
-     "suggestion": "Flyer: Town pool opens June 1, open daily 1\u20137 p.m."
+     "reason": "The flyer's opening date isn't in the description.",
+     "suggestion": "Flyer: The town pool opens June 1"
     }
    ],
    "pages": [
     {
      "url": "https://www.townofsample.example/",
-     "title": "Town of Sample"
+     "title": "Town of Test"
     }
    ],
    "instanceCount": 2,
@@ -306,7 +397,7 @@
  "pages": [
   {
    "url": "https://www.townofsample.example/",
-   "title": "Town of Sample",
+   "title": "Town of Test",
    "issues": 3
   },
   {
@@ -316,7 +407,7 @@
   },
   {
    "url": "https://www.townofsample.example/about.html",
-   "title": "About Town of Sample",
+   "title": "About Town of Test",
    "issues": 0
   }
  ]
