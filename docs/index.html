@@ -4,72 +4,193 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Website Accessibility Checker | OMAG</title>
-<meta name="description" content="A free tool for OMAG members: check your city or town website for accessibility problems and get a plain-English to-do list.">
+<meta name="description" content="A free tool for OMAG members: check your city or town website for accessibility problems and get a plain-English to-do list before the ADA Title II deadline.">
+<meta property="og:title" content="OMAG Website Accessibility Checker">
+<meta property="og:description" content="Free for OMAG members. Check your town's website and get a plain-English to-do list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
-<body>
+<body class="home">
 <a class="skip" href="#main">Skip to main content</a>
-<header class="topbar">
-  <div class="topbar-inner">
+
+<header class="site-header">
+  <div class="site-header-inner">
     <a class="brand" href="./"><b>OMAG</b><i class="rule" aria-hidden="true"></i><span>Website Accessibility Checker</span></a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#how">How it works</a>
+      <a href="#what-you-get">What you get</a>
+      <a href="#listen">See the problem</a>
+      <a href="#faq">Questions</a>
+      <a class="btn btn-small btn-nav" href="#check">Check my website</a>
+    </nav>
   </div>
 </header>
 
-<div id="main">
-  <section class="start-hero">
-    <div class="start-hero-inner">
-      <div class="start-copy">
-        <h1>Can every resident use your town's website?</h1>
-        <p class="lead">A federal rule says city and town websites have to work for people with disabilities. Enter your web address and we'll give you a plain-English to-do list, easiest fixes first. Free for OMAG members.</p>
-
-        <form id="scan-form" class="scan-form" novalidate>
-          <div id="form-error" class="error" role="alert" tabindex="-1" hidden></div>
-          <div class="field">
-            <label for="url">Your town's website</label>
-            <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourtown.gov" required>
-          </div>
-          <div class="row">
-            <div class="field">
-              <label for="orgName">City or town name</label>
-              <input id="orgName" name="orgName" type="text" autocomplete="organization" placeholder="Town of Example">
-            </div>
-            <div class="field">
-              <label for="population">Population</label>
-              <select id="population" name="population">
-                <option value="small">Under 50,000</option>
-                <option value="large">50,000 or more</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <label for="email">Email me the report <span class="optional">(optional)</span></label>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="clerk@yourtown.gov">
-          </div>
-          <div class="hp" aria-hidden="true">
-            <label for="website">Leave this empty</label>
-            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
-          </div>
-          <div id="bot-check" hidden></div>
-          <div class="actions">
-            <button id="submit" class="btn btn-primary" type="submit">Check my website</button>
-          </div>
-          <p class="form-note">Takes 5 to 10 minutes. We only read your site. Nothing on it changes.</p>
-        </form>
+<main id="main" class="home-main">
+  <section class="hero-band" id="check" aria-labelledby="hero-title">
+    <svg class="hero-art" viewBox="0 0 1440 260" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <path d="M0 190 C 220 150, 420 170, 640 160 S 1100 130, 1440 165 L1440 260 L0 260Z" fill="#244a6e"/>
+      <path d="M0 215 C 300 190, 560 205, 820 196 S 1250 180, 1440 200 L1440 260 L0 260Z" fill="#2a5680"/>
+      <g transform="translate(-500 0)">
+      <g fill="#1a3552">
+        <rect x="1130" y="70" width="70" height="38" rx="19"/>
+        <rect x="1128" y="104" width="74" height="8" rx="2"/>
+        <rect x="1160" y="56" width="10" height="16"/>
+        <rect x="980" y="150" width="44" height="40"/><path d="M972 152 L1002 128 L1032 152Z"/>
+        <rect x="1040" y="140" width="30" height="50"/><rect x="1300" y="156" width="60" height="34"/><path d="M1294 158 L1330 136 L1366 158Z"/>
+      </g>
+      <path d="M1140 112 L1132 190 M1190 112 L1198 190 M1165 112 L1165 190 M1136 150 L1194 150" stroke="#1a3552" stroke-width="5" fill="none"/>
+      <text x="1165" y="96" text-anchor="middle" font-size="15" font-weight="700" fill="#e7b84a" font-family="Atkinson Hyperlegible, system-ui, sans-serif">OUR TOWN</text>
+      </g>
+      <g stroke="#e7b84a" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55">
+        <path d="M80 210 q6-30 2-56 M94 212 q2-26 10-48 M66 214 q-2-24-12-44"/>
+        <path d="M250 214 q6-28 0-52 M264 216 q4-24 12-44"/>
+      </g>
+    </svg>
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <p class="hero-kicker">Free for OMAG members</p>
+        <h1 id="hero-title">Can every resident use your town's website?</h1>
+        <p class="hero-lead">A federal rule says city and town websites have to work for people with disabilities. Check yours in minutes and get a plain-English to-do list, easiest fixes first.</p>
+        <ul class="hero-points">
+          <li>No web skills needed</li>
+          <li>Only reads your site, never changes it</li>
+          <li>Ready-made email for your web vendor</li>
+        </ul>
+        <p><a class="hero-sample" href="report.html?id=sample">See a sample report</a></p>
       </div>
 
-      <section class="demo" id="demo" data-state="before" aria-labelledby="demo-title">
+      <form id="scan-form" class="scan-form" novalidate aria-labelledby="form-title">
+        <h2 id="form-title">Check your website</h2>
+        <div id="form-error" class="error" role="alert" tabindex="-1" hidden></div>
+        <div class="field">
+          <label for="url">Your town's website</label>
+          <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourtown.gov" required>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="orgName">City or town name</label>
+            <input id="orgName" name="orgName" type="text" autocomplete="organization" placeholder="Town of Example">
+          </div>
+          <div class="field">
+            <label for="population">Population</label>
+            <select id="population" name="population">
+              <option value="small">Under 50,000</option>
+              <option value="large">50,000 or more</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label for="email">Email me the report <span class="optional">(optional)</span></label>
+          <input id="email" name="email" type="email" autocomplete="email" placeholder="clerk@yourtown.gov">
+        </div>
+        <div class="hp" aria-hidden="true">
+          <label for="website">Leave this empty</label>
+          <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
+        <div id="bot-check" hidden></div>
+        <button id="submit" class="btn btn-primary btn-block" type="submit">Check my website</button>
+        <p class="form-note">Takes 5 to 10 minutes. You can leave the page and come back.</p>
+      </form>
+    </div>
+  </section>
+
+  <section class="facts" aria-label="Key facts">
+    <div class="facts-inner">
+      <div class="fact"><span class="fact-n" id="days-left">—</span><span class="fact-l">days until the deadline for towns under 50,000 (April 26, 2028)</span></div>
+      <div class="fact"><span class="fact-n">1 in 4</span><span class="fact-l">American adults has a disability, according to the CDC</span></div>
+      <div class="fact"><span class="fact-n">40</span><span class="fact-l">pages and every linked PDF checked in one scan</span></div>
+      <div class="fact"><span class="fact-n">$0</span><span class="fact-l">for OMAG members. It's part of your membership.</span></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="who-title">
+    <div class="section-inner">
+      <div class="section-intro">
+        <h2 id="who-title">Who an accessible website helps</h2>
+        <p>Residents who need to pay a bill, find a meeting agenda or report a pothole, whatever their abilities.</p>
+      </div>
+      <ul class="who">
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#eaf2f8"/><path d="M10 24c4-7 9-10 14-10s10 3 14 10c-4 7-9 10-14 10s-10-3-14-10z" fill="none" stroke="#1f3d5c" stroke-width="3"/><path d="M12 36 36 12" stroke="#1f3d5c" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>People who are blind</h3><p>They use screen readers that read pages out loud, so pictures need descriptions and buttons need names.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#fbf3df"/><circle cx="21" cy="21" r="9" fill="none" stroke="#1f3d5c" stroke-width="3"/><path d="m28 28 9 9" stroke="#1f3d5c" stroke-width="4" stroke-linecap="round"/></svg>
+          <h3>People with low vision</h3><p>They zoom in and need text dark enough to read, including many older residents.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#e6f2ec"/><rect x="11" y="17" width="26" height="15" rx="3" fill="none" stroke="#1f3d5c" stroke-width="3"/><path d="M15 22h2M20 22h2M25 22h2M30 22h2M17 27h14" stroke="#1f3d5c" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>People who can't use a mouse</h3><p>They move through the page with a keyboard, so every menu and button has to work without clicking.</p>
+        </li>
+        <li>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#f1ecf8"/><rect x="10" y="14" width="28" height="20" rx="3" fill="none" stroke="#1f3d5c" stroke-width="3"/><path d="M15 29h8M26 29h7" stroke="#1f3d5c" stroke-width="3" stroke-linecap="round"/></svg>
+          <h3>People who are deaf or hard of hearing</h3><p>They rely on captions to follow council meeting videos and announcements.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section-tint" id="how" aria-labelledby="how-title">
+    <div class="section-inner">
+      <div class="section-intro">
+        <h2 id="how-title">How it works</h2>
+        <p>Three steps, and you only have to do the first one.</p>
+      </div>
+      <ol class="how">
+        <li><h3>Enter your web address</h3><p>Add your town's name and, if you like, an email address so we can send you the report link.</p></li>
+        <li><h3>We check your site</h3><p>A computer checks up to 40 pages and every PDF they link to against the federal standard. AI takes a second look at things that need judgment, like picture descriptions.</p></li>
+        <li><h3>You get a to-do list</h3><p>Each problem in plain English: who it affects, why it matters and how to fix it, step by step. Tick items off as you go.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="section" id="what-you-get" aria-labelledby="get-title">
+    <div class="section-inner split">
+      <div class="split-copy">
+        <h2 id="get-title">A report written for clerks, not programmers</h2>
+        <ul class="checks">
+          <li><strong>Start here.</strong> Your three most useful next steps, right at the top.</li>
+          <li><strong>Quick fixes marked.</strong> See which problems you can fix yourself in a few minutes and which to hand off.</li>
+          <li><strong>Step-by-step instructions</strong> for your website editor, whether that's Squarespace, WordPress, CivicPlus or something else.</li>
+          <li><strong>PDFs sorted for you:</strong> what to fix first, what can wait and what can move to an archive page.</li>
+          <li><strong>One-click email to your web vendor</strong> with the technical details they'll need.</li>
+          <li><strong>A checklist that remembers.</strong> Mark items done and watch your progress.</li>
+        </ul>
+        <p><a class="btn btn-secondary" href="report.html?id=sample">Open the sample report</a></p>
+      </div>
+      <figure class="preview" aria-label="Preview of a report">
+        <div class="preview-head" aria-hidden="true"><span class="preview-dot"></span><span class="preview-dot"></span><span class="preview-dot"></span></div>
+        <div class="preview-body">
+          <p class="preview-verdict">Some work to do, and most of it is doable</p>
+          <div class="preview-meter"><span>3 of 8 done</span><div class="bar"><div style="width:38%"></div></div></div>
+          <div class="preview-item is-done"><span class="num" aria-hidden="true">1</span><span>Some text is hard to read because it's too light</span><span class="chip chip-easy">Quick fix</span></div>
+          <div class="preview-item is-done"><span class="num" aria-hidden="true">2</span><span>Some pictures have no description</span><span class="chip chip-easy">Quick fix</span></div>
+          <div class="preview-item"><span class="num" aria-hidden="true">3</span><span>Some form boxes don't say what to type</span><span class="chip chip-medium">Takes some time</span></div>
+          <div class="preview-item"><span class="num" aria-hidden="true">4</span><span>Some buttons don't say what they do</span><span class="chip chip-vendor">Ask your web vendor</span></div>
+        </div>
+      </figure>
+    </div>
+  </section>
+
+  <section class="section section-tint" id="listen" aria-labelledby="listen-title">
+    <div class="section-inner split split-reverse">
+      <div class="split-copy">
+        <h2 id="listen-title">Hear your site the way some residents do</h2>
+        <p>A screen reader reads a web page out loud, top to bottom. When pictures and buttons aren't labeled, this is all a blind resident hears. Switch to "After fixes" to hear the same page with short labels added in the website editor.</p>
+      </div>
+      <div class="demo" id="demo" data-state="before">
         <div class="demo-bar">
-          <h2 id="demo-title">Hear your site the way some residents do</h2>
+          <span class="demo-title">Sample town web page</span>
           <div class="toggle" role="group" aria-label="Show the page">
             <button type="button" aria-pressed="true" data-state="before">Before</button>
             <button type="button" aria-pressed="false" data-state="after">After fixes</button>
           </div>
         </div>
-        <div class="mock" aria-hidden="true" title="A sample town web page, shown as a picture">
+        <div class="mock" aria-hidden="true">
           <div class="mock-site">
             <span>Town of Example</span>
             <span class="mock-icons">
@@ -95,30 +216,18 @@
         </div>
         <div class="speech" aria-live="polite">
           <div class="speech-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>What a screen reader says out loud</div>
-          <ol id="speech-lines">
-            <li>"Button."</li>
-            <li>"Link."</li>
-            <li>"Image. I M G underscore 4 4 7 2 dot J P G."</li>
-            <li>"Pay your water bill."</li>
-          </ol>
-          <p class="speech-note" id="speech-note">Blind residents can't tell what the buttons do or what the picture shows.</p>
+          <ol id="speech-lines"><li>"Button."</li><li>"Link."</li><li>"Image. I M G underscore 4 4 7 2 dot J P G."</li><li>"Pay your water bill."</li></ol>
+          <p class="speech-note" id="speech-note">A blind resident can't tell what the two icons do or what the picture shows.</p>
         </div>
-      </section>
+      </div>
     </div>
   </section>
 
-  <main>
-    <section class="how-wrap" aria-labelledby="how-title">
-      <h2 id="how-title">How it works</h2>
-      <ol class="how">
-        <li><h3>We check your site</h3><p>A computer goes through up to 40 pages and the PDF documents they link to, using the standard the federal rule is based on.</p></li>
-        <li><h3>AI takes a second look</h3><p>It flags things that take judgment, like whether a picture's description actually matches the picture.</p></li>
-        <li><h3>You get a to-do list</h3><p>Each problem in plain English, who it affects and how to fix it, step by step, plus a ready-made email for your web vendor.</p></li>
-      </ol>
-    </section>
-
-    <section class="how-wrap" aria-labelledby="faq-title">
-      <h2 id="faq-title">Questions towns ask</h2>
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="section-inner">
+      <div class="section-intro">
+        <h2 id="faq-title">Questions towns ask</h2>
+      </div>
       <div class="faq">
         <details><summary>Do I need to know anything about websites?</summary><p>No. The report is written for clerks and managers, not web designers. Anything technical is set aside in a section you can forward to whoever runs your website.</p></details>
         <details><summary>Will this change or slow down my website?</summary><p>No. The checker only reads your pages, the same way a visitor would. It never logs in or changes anything.</p></details>
@@ -126,12 +235,36 @@
         <details><summary>Does a clean report mean we're legally covered?</summary><p>No. The report helps you find and fix common problems, but a computer can't check everything, and it isn't a legal sign-off. The report lists a few things to try by hand.</p></details>
         <details><summary>Who can see our report?</summary><p>Anyone you share the report link with. Links are long and random, so they can't be guessed, and reports aren't listed anywhere. OMAG staff can see reports to help members.</p></details>
         <details><summary>How often should we check?</summary><p>After you make fixes, and then every few months, or whenever you redesign or add a lot of new pages and documents.</p></details>
+        <details><summary>What does it cost?</summary><p>Nothing. It's a free service for OMAG member cities and towns.</p></details>
+        <details><summary>What if a vendor runs our website?</summary><p>That's common. Use the "Email the fixes to our web vendor" button in your report. It writes the email for you, with the technical details they need.</p></details>
       </div>
-    </section>
-  </main>
-</div>
+    </div>
+  </section>
 
-<footer class="site-footer"><div>A free member service from OMAG, the Oklahoma Municipal Assurance Group. This tool helps you find and fix common problems. It is not a legal certification of compliance.</div></footer>
+  <section class="cta-band" aria-labelledby="cta-title">
+    <div class="cta-inner">
+      <h2 id="cta-title">Find out where your website stands</h2>
+      <p>It takes a few minutes, and you'll know exactly what to do next.</p>
+      <a class="btn btn-wheat" href="#check">Check my website</a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-about">
+      <a class="brand brand-light" href="./"><b>OMAG</b><i class="rule" aria-hidden="true"></i><span>Website Accessibility Checker</span></a>
+      <p>A free member service from OMAG, the Oklahoma Municipal Assurance Group.</p>
+    </div>
+    <nav class="footer-links" aria-label="Footer">
+      <a href="https://www.omag.org">OMAG home page</a>
+      <a href="report.html?id=sample">Sample report</a>
+      <a href="./#faq">Questions</a>
+      <a href="admin.html">Staff sign-in</a>
+    </nav>
+    <p class="footer-legal">This tool helps you find and fix common accessibility problems. It is not a legal certification that your website meets the law.</p>
+  </div>
+</footer>
 
 <script src="start.js"></script>
 </body>

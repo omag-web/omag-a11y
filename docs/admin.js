@@ -376,8 +376,8 @@
     var failed = month.filter(function (s) { return s.status === 'failed'; }).length;
 
     account.replaceChildren(
-      el('span', { style: 'color:#fff;font-size:14px', text: who }),
-      el('button', { class: 'btn btn-small btn-ghost', type: 'button', text: 'Sign out', onclick: signOut, style: 'background:transparent' }),
+      el('span', { style: 'font-size:15px', class: 'muted', text: who }),
+      el('button', { class: 'btn btn-small btn-secondary', type: 'button', text: 'Sign out', onclick: signOut }),
     );
 
     app.replaceChildren(

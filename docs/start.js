@@ -98,3 +98,17 @@
   });
   show('before');
 })();
+
+// Deadline countdown and "Check my website" links that jump to the form.
+(function () {
+  var el = document.getElementById('days-left');
+  if (el) {
+    var days = Math.ceil((Date.UTC(2028, 3, 26) - Date.now()) / 86400000);
+    el.textContent = days > 0 ? days.toLocaleString('en-US') : '0';
+  }
+  document.querySelectorAll('a[href="#check"]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      setTimeout(function () { var u = document.getElementById('url'); if (u) u.focus({ preventScroll: true }); }, 400);
+    });
+  });
+})();
