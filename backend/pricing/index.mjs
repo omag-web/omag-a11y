@@ -114,21 +114,24 @@ export const handler = async () => {
   const sane = result && result.inPerM && result.outPerM
     && result.inPerM > 0.001 && result.inPerM < 200 && result.outPerM > 0.001 && result.outPerM < 500;
 
+  // Only compare against a previous price recorded with the same lookup rules (v2),
+  // so a change in how we read the price list isn't reported as a price change.
+  const prev = previous?.v === 2 ? previous : null;
   let item;
   if (sane) {
     item = {
-      id: KEY, status: 'ok', model: MODEL_ID, inPerM: result.inPerM, outPerM: result.outPerM,
+      id: KEY, v: 2, status: 'ok', model: MODEL_ID, inPerM: result.inPerM, outPerM: result.outPerM,
       source: `AWS price list (${result.rate} rate, ${REGION})`, checkedAt, lastGoodAt: checkedAt,
-      changedAt: previous && (previous.inPerM !== result.inPerM || previous.outPerM !== result.outPerM) ? checkedAt : previous?.changedAt || checkedAt,
-      previousInPerM: previous?.status === 'ok' && previous.inPerM !== result.inPerM ? previous.inPerM : previous?.previousInPerM ?? null,
-      previousOutPerM: previous?.status === 'ok' && previous.outPerM !== result.outPerM ? previous.outPerM : previous?.previousOutPerM ?? null,
+      changedAt: prev && (prev.inPerM !== result.inPerM || prev.outPerM !== result.outPerM) ? checkedAt : prev?.changedAt || null,
+      previousInPerM: prev?.status === 'ok' && prev.inPerM !== result.inPerM ? prev.inPerM : prev?.previousInPerM ?? null,
+      previousOutPerM: prev?.status === 'ok' && prev.outPerM !== result.outPerM ? prev.outPerM : prev?.previousOutPerM ?? null,
       note: tried.join(' · '),
     };
   } else {
     // keep using the last good price, or the template default
     const keep = previous?.lastGoodAt ? previous : null;
     item = {
-      id: KEY, status: 'not-found', model: MODEL_ID,
+      id: KEY, v: 2, status: 'not-found', model: MODEL_ID,
       inPerM: keep?.inPerM ?? DEFAULT_IN, outPerM: keep?.outPerM ?? DEFAULT_OUT,
       source: keep ? `Last price found on ${keep.lastGoodAt.slice(0, 10)}` : 'Default from template.yaml',
       checkedAt, lastGoodAt: keep?.lastGoodAt ?? null, changedAt: keep?.changedAt ?? null,
