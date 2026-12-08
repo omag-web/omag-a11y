@@ -31,7 +31,8 @@ export function tokensPerUnit(unit = '', description = '') {
 
 /** Pulls input/output per-million prices for the model out of raw price list entries. */
 export function extractPrices(priceListJsonStrings) {
-  const found = { input: [], output: [] };
+  // Regional standard rates first; "global" cross-region rates only if no regional rate is listed.
+  const found = { input: [], output: [], globalInput: [], globalOutput: [] };
   const seen = [];
   for (const raw of priceListJsonStrings) {
     if (!squash(raw).includes(needle)) continue;
@@ -44,10 +45,11 @@ export function extractPrices(priceListJsonStrings) {
         const text = `${attrs.usagetype || ''} ${attrs.inferenceType || ''} ${attrs.feature || ''} ${dim.description || ''}`.toLowerCase();
         seen.push({ usagetype: attrs.usagetype, unit: dim.unit, usd, description: dim.description });
         // standard on-demand only: skip batch, cached, priority, flex, provisioned, etc.
-        if (/batch|cache|priority|flex|provisioned|reserved|latency|training|storage|custom|image|audio|video|embed/.test(text)) continue;
+        if (/batch|cache|priority|flex|provisioned|reserved|latency|training|storage|custom|image|audio|video|embed|long_?ctx|long context/.test(text)) continue;
         const perM = usd * (1e6 / tokensPerUnit(dim.unit, dim.description));
-        if (/output/.test(text)) found.output.push(perM);
-        else if (/input/.test(text)) found.input.push(perM);
+        const isGlobal = /global/.test(text);
+        if (/output/.test(text)) (isGlobal ? found.globalOutput : found.output).push(perM);
+        else if (/input/.test(text)) (isGlobal ? found.globalInput : found.input).push(perM);
       }
     }
   }
@@ -58,7 +60,14 @@ export function extractPrices(priceListJsonStrings) {
     for (const x of xs) counts.set(Math.round(x * 1e6) / 1e6, (counts.get(Math.round(x * 1e6) / 1e6) || 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0];
   };
-  return { inPerM: mode(found.input), outPerM: mode(found.output), matches: seen.length, sample: seen.slice(0, 8) };
+  const regional = found.input.length && found.output.length;
+  return {
+    inPerM: regional ? mode(found.input) : mode(found.globalInput),
+    outPerM: regional ? mode(found.output) : mode(found.globalOutput),
+    rate: regional ? 'standard' : 'global',
+    matches: seen.length,
+    sample: seen.slice(0, 8),
+  };
 }
 
 async function fetchService(serviceCode) {
@@ -109,7 +118,7 @@ export const handler = async () => {
   if (sane) {
     item = {
       id: KEY, status: 'ok', model: MODEL_ID, inPerM: result.inPerM, outPerM: result.outPerM,
-      source: `AWS price list (${serviceUsed}, ${REGION})`, checkedAt, lastGoodAt: checkedAt,
+      source: `AWS price list (${result.rate} rate, ${REGION})`, checkedAt, lastGoodAt: checkedAt,
       changedAt: previous && (previous.inPerM !== result.inPerM || previous.outPerM !== result.outPerM) ? checkedAt : previous?.changedAt || checkedAt,
       previousInPerM: previous?.status === 'ok' && previous.inPerM !== result.inPerM ? previous.inPerM : previous?.previousInPerM ?? null,
       previousOutPerM: previous?.status === 'ok' && previous.outPerM !== result.outPerM ? previous.outPerM : previous?.previousOutPerM ?? null,
