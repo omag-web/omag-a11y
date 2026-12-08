@@ -70,3 +70,31 @@
     }
   });
 })();
+
+// Before/after demo: what a screen reader announces on a sample town page.
+(function () {
+  var demo = document.getElementById('demo');
+  if (!demo) return;
+  var lines = document.getElementById('speech-lines');
+  var note = document.getElementById('speech-note');
+  var STATES = {
+    before: {
+      lines: ['"Button."', '"Link."', '"Image. I M G underscore 4 4 7 2 dot J P G."', '"Pay your water bill."'],
+      note: 'A blind resident can\'t tell what the two icons do or what the picture shows. And the pale green button is hard for many people to read.',
+    },
+    after: {
+      lines: ['"Search, button."', '"Contact the town office, link."', '"Image. Children playing in the splash pad at Veterans Park."', '"Pay your water bill, link."'],
+      note: 'Short labels and descriptions, typed into the website editor, are all it took. The button text is darker now, too.',
+    },
+  };
+  function show(state) {
+    demo.setAttribute('data-state', state);
+    demo.querySelectorAll('.toggle button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-state') === state)); });
+    lines.replaceChildren.apply(lines, STATES[state].lines.map(function (t) { var li = document.createElement('li'); li.textContent = t; return li; }));
+    note.textContent = STATES[state].note;
+  }
+  demo.querySelectorAll('.toggle button').forEach(function (b) {
+    b.addEventListener('click', function () { show(b.getAttribute('data-state')); });
+  });
+  show('before');
+})();

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Website Accessibility Checker | OMAG</title>
-<meta name="description" content="A free tool for OMAG members: check your city or town website for accessibility problems and get plain-language fixes.">
+<meta name="description" content="A free tool for OMAG members: check your city or town website for accessibility problems and get a plain-English to-do list.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
 </head>
@@ -19,58 +19,119 @@
   </div>
 </header>
 
-<main id="main" class="narrow">
-  <div style="display:flex;flex-direction:column;gap:14px">
-    <div class="eyebrow">Free for OMAG members</div>
-    <h1>Can everyone in your town use your website?</h1>
-    <p class="lead">Federal rules now require city and town websites to work for people with disabilities. Enter your web address and we'll show you what to fix, in plain language, with the easiest wins first.</p>
-  </div>
+<div id="main">
+  <section class="start-hero">
+    <div class="start-hero-inner">
+      <div class="start-copy">
+        <h1>Can every resident use your town's website?</h1>
+        <p class="lead">A federal rule says city and town websites have to work for people with disabilities. Enter your web address and we'll give you a plain-English to-do list, easiest fixes first. Free for OMAG members.</p>
 
-  <form id="scan-form" class="card" novalidate>
-    <div id="form-error" class="error" role="alert" tabindex="-1" hidden></div>
-    <div class="field">
-      <label for="url">Your town's website</label>
-      <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourtown.gov" required>
-    </div>
-    <div class="row">
-      <div class="field">
-        <label for="orgName">City or town name</label>
-        <input id="orgName" name="orgName" type="text" autocomplete="organization" placeholder="Town of Example">
+        <form id="scan-form" class="scan-form" novalidate>
+          <div id="form-error" class="error" role="alert" tabindex="-1" hidden></div>
+          <div class="field">
+            <label for="url">Your town's website</label>
+            <input id="url" name="url" type="text" inputmode="url" autocomplete="url" placeholder="yourtown.gov" required>
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="orgName">City or town name</label>
+              <input id="orgName" name="orgName" type="text" autocomplete="organization" placeholder="Town of Example">
+            </div>
+            <div class="field">
+              <label for="population">Population</label>
+              <select id="population" name="population">
+                <option value="small">Under 50,000</option>
+                <option value="large">50,000 or more</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label for="email">Email me the report <span class="optional">(optional)</span></label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="clerk@yourtown.gov">
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label for="website">Leave this empty</label>
+            <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
+          </div>
+          <div id="bot-check" hidden></div>
+          <div class="actions">
+            <button id="submit" class="btn btn-primary" type="submit">Check my website</button>
+          </div>
+          <p class="form-note">Takes 5 to 10 minutes. We only read your site. Nothing on it changes.</p>
+        </form>
       </div>
-      <div class="field">
-        <label for="population">Population</label>
-        <select id="population" name="population">
-          <option value="small">Under 50,000</option>
-          <option value="large">50,000 or more</option>
-        </select>
+
+      <section class="demo" id="demo" data-state="before" aria-labelledby="demo-title">
+        <div class="demo-bar">
+          <h2 id="demo-title">Hear your site the way some residents do</h2>
+          <div class="toggle" role="group" aria-label="Show the page">
+            <button type="button" aria-pressed="true" data-state="before">Before</button>
+            <button type="button" aria-pressed="false" data-state="after">After fixes</button>
+          </div>
+        </div>
+        <div class="mock" aria-hidden="true" title="A sample town web page, shown as a picture">
+          <div class="mock-site">
+            <span>Town of Example</span>
+            <span class="mock-icons">
+              <span class="mock-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
+              <span class="mock-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+            </span>
+          </div>
+          <svg class="mock-photo" viewBox="0 0 150 104" role="presentation">
+            <rect width="150" height="104" fill="#cfe6f4"/>
+            <circle cx="122" cy="22" r="11" fill="#e7b84a"/>
+            <rect y="70" width="150" height="34" fill="#8cc08f"/>
+            <ellipse cx="66" cy="84" rx="44" ry="10" fill="#7fb7dc"/>
+            <path d="M40 82c4-26 16-36 26-36s22 10 26 36" fill="none" stroke="#5aa0cf" stroke-width="3" stroke-dasharray="3 5" stroke-linecap="round"/>
+            <circle cx="52" cy="66" r="5" fill="#1f3d5c"/><rect x="48" y="70" width="8" height="12" rx="3" fill="#1f3d5c"/>
+            <circle cx="82" cy="64" r="5" fill="#9a3412"/><rect x="78" y="68" width="8" height="14" rx="3" fill="#9a3412"/>
+            <rect x="124" y="46" width="5" height="26" fill="#6b4a00"/><circle cx="126" cy="44" r="12" fill="#4f8f5a"/>
+          </svg>
+          <div class="mock-text">
+            <strong style="color:var(--navy);font-size:17px">Splash pad opens Saturday</strong>
+            <span>Bring the kids to Veterans Park this summer.</span>
+            <svg class="mock-btn-svg" width="172" height="38" viewBox="0 0 172 38" role="presentation"><rect class="mock-btn-bg" width="172" height="38" rx="19"/><text x="86" y="24.5" text-anchor="middle" font-size="15" font-weight="700" fill="#fff" font-family="Atkinson Hyperlegible, system-ui, sans-serif">Pay your water bill</text></svg>
+          </div>
+        </div>
+        <div class="speech" aria-live="polite">
+          <div class="speech-label"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>What a screen reader says out loud</div>
+          <ol id="speech-lines">
+            <li>"Button."</li>
+            <li>"Link."</li>
+            <li>"Image. I M G underscore 4 4 7 2 dot J P G."</li>
+            <li>"Pay your water bill."</li>
+          </ol>
+          <p class="speech-note" id="speech-note">Blind residents can't tell what the buttons do or what the picture shows.</p>
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <main>
+    <section class="how-wrap" aria-labelledby="how-title">
+      <h2 id="how-title">How it works</h2>
+      <ol class="how">
+        <li><h3>We check your site</h3><p>A computer goes through up to 40 pages and the PDF documents they link to, using the standard the federal rule is based on.</p></li>
+        <li><h3>AI takes a second look</h3><p>It flags things that take judgment, like whether a picture's description actually matches the picture.</p></li>
+        <li><h3>You get a to-do list</h3><p>Each problem in plain English, who it affects and how to fix it, step by step, plus a ready-made email for your web vendor.</p></li>
+      </ol>
+    </section>
+
+    <section class="how-wrap" aria-labelledby="faq-title">
+      <h2 id="faq-title">Questions towns ask</h2>
+      <div class="faq">
+        <details><summary>Do I need to know anything about websites?</summary><p>No. The report is written for clerks and managers, not web designers. Anything technical is set aside in a section you can forward to whoever runs your website.</p></details>
+        <details><summary>Will this change or slow down my website?</summary><p>No. The checker only reads your pages, the same way a visitor would. It never logs in or changes anything.</p></details>
+        <details><summary>What's the deadline?</summary><p>Under the ADA Title II rule, towns under 50,000 people have until April 26, 2028. Larger cities have until April 26, 2027. These dates could still change.</p></details>
+        <details><summary>Does a clean report mean we're legally covered?</summary><p>No. The report helps you find and fix common problems, but a computer can't check everything, and it isn't a legal sign-off. The report lists a few things to try by hand.</p></details>
+        <details><summary>Who can see our report?</summary><p>Anyone you share the report link with. Links are long and random, so they can't be guessed, and reports aren't listed anywhere. OMAG staff can see reports to help members.</p></details>
+        <details><summary>How often should we check?</summary><p>After you make fixes, and then every few months, or whenever you redesign or add a lot of new pages and documents.</p></details>
       </div>
-    </div>
-    <div class="field">
-      <label for="email">Email the report to <span class="muted" style="font-weight:400">(optional)</span></label>
-      <input id="email" name="email" type="email" autocomplete="email" placeholder="clerk@yourtown.gov">
-      <span class="hint">We'll send a link when the report is ready. You can also keep this page open.</span>
-    </div>
-    <div class="hp" aria-hidden="true">
-      <label for="website">Leave this empty</label>
-      <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
-    </div>
-    <div id="bot-check" hidden></div>
-    <div class="actions">
-      <button id="submit" class="btn btn-primary" type="submit" style="font-size:16px;padding:14px 22px">Check my website</button>
-    </div>
-    <p class="muted" style="margin:0;font-size:13px">Most town sites take 5 to 10 minutes. We check up to 40 pages and the PDFs they link to.</p>
-  </form>
+    </section>
+  </main>
+</div>
 
-  <div class="steps">
-    <div><b>1. We check</b><p>A computer tests every page and PDF document against the standard the federal rule uses.</p></div>
-    <div><b>2. AI takes a look</b><p>AI flags things that take judgment, like whether a picture's description actually fits the picture.</p></div>
-    <div><b>3. You get a plain-English to-do list</b><p>Step-by-step fixes you can do yourself, plus a ready-to-send email for your web vendor. No tech background needed.</p></div>
-  </div>
-
-  <footer class="disclaimer">
-    This checker is a risk-reduction tool from OMAG, not a legal certification of compliance. Automated tools catch only part of what WCAG covers, so a person should still review your site.
-  </footer>
-</main>
+<footer class="site-footer"><div>A free member service from OMAG, the Oklahoma Municipal Assurance Group. This tool helps you find and fix common problems. It is not a legal certification of compliance.</div></footer>
 
 <script src="start.js"></script>
 </body>

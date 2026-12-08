@@ -58,22 +58,31 @@
     ['done', 'Report ready'],
   ];
 
+  var TIPS = [
+    'While you wait: about 1 in 4 American adults has some kind of disability.',
+    'While you wait: describing a picture usually takes less than a minute in your website editor.',
+    'While you wait: documents saved straight from Word as a PDF are far easier to fix than scanned paper.',
+    'While you wait: problems that appear on many pages often come from one setting, so one fix clears them all.',
+  ];
+  var tipIndex = 0;
+
   function renderProgress(data) {
     var idx = Math.max(0, STAGES.findIndex(function (s) { return s[0] === data.status; }));
     var pct = Math.round(((idx + 0.5) / STAGES.length) * 100);
+    tipIndex = (tipIndex + 1) % TIPS.length;
     app.replaceChildren(
-      el('section', { class: 'card progress' }, [
-        el('div', { class: 'eyebrow', text: 'Scan in progress' }),
-        el('h1', { text: data.site || 'Your website' }),
+      el('section', { class: 'progress' }, [
+        el('h1', { text: 'Checking ' + (data.site || 'your website') }),
+        el('p', { class: 'lead', text: 'This usually takes 5 to 10 minutes. Keep this page open, or bookmark it and come back. If you gave us an email, we\'ll send you the link too.' }),
         el('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(pct), 'aria-label': 'Scan progress' }, [
           el('div', { style: 'width:' + pct + '%' }),
         ]),
-        el('p', { class: 'lead', role: 'status', text: data.progress || STAGES[idx][1] }),
         el('ol', { class: 'stage-list' }, STAGES.slice(0, STAGES.length - 1).map(function (s, i) {
           var state = i < idx ? 'done' : i === idx ? 'current' : 'todo';
-          return el('li', { class: state }, [(state === 'done' ? '✓ ' : state === 'current' ? '→ ' : '○ ') + s[1]]);
+          return el('li', { class: state }, [s[1], state === 'done' ? el('span', { class: 'skip', text: ' (done)' }) : state === 'current' ? el('span', { class: 'skip', text: ' (in progress)' }) : null]);
         })),
-        el('p', { class: 'muted', style: 'margin:0', text: 'This usually takes 5 to 10 minutes. You can leave this page open, or bookmark it and come back. If you entered an email, we\'ll send you the link too.' }),
+        el('p', { role: 'status', class: 'skip', text: data.progress || STAGES[idx][1] }),
+        el('p', { class: 'wait-tip', text: TIPS[tipIndex] }),
       ]),
     );
   }
@@ -144,7 +153,7 @@
         var href = safeHref(p.url);
         return el('li', {}, [
           href ? el('a', { href: href, target: '_blank', rel: 'noopener', text: pageLabel(p) }) : pageLabel(p),
-          p.count > 1 ? el('span', { class: 'muted', text: ' · ' + p.count + ' spots on this page' }) : null,
+          p.count > 1 ? el('span', { class: 'muted', text: ' (' + p.count + ' spots on this page)' }) : null,
         ]);
       })),
     ]);
@@ -213,33 +222,70 @@
     })));
   }
 
-  function effortChip(f) {
-    var e = EFFORT[f.effort];
-    return e ? el('span', { class: 'chip ' + e.cls, title: e.hint, text: e.label }) : null;
+  var ICONS = {
+    easy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>',
+    medium: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    vendor: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.2 5.2L4 17v3h3l5.3-5.3a4 4 0 0 0 5.2-5.2l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
+  };
+  function svgIcon(markup) {
+    // static, trusted icon markup (never report data)
+    var t = document.createElement('template');
+    t.innerHTML = markup;
+    return t.content.firstChild;
   }
 
-  function findingCard(f, i) {
+  function effortChip(f) {
+    var e = EFFORT[f.effort];
+    return e ? el('span', { class: 'chip ' + e.cls, title: e.hint }, [svgIcon(ICONS[f.effort]), e.label]) : null;
+  }
+
+  // ---------- "mark as done" (saved in this browser only) ----------
+  var doneKey = null;
+  var done = {};
+  function loadDone(id) {
+    doneKey = 'omag-a11y-done:' + id;
+    try { done = JSON.parse(localStorage.getItem(doneKey) || '{}') || {}; } catch (e) { done = {}; }
+  }
+  function saveDone() { try { localStorage.setItem(doneKey, JSON.stringify(done)); } catch (e) { /* storage blocked: keep in memory */ } }
+  function updateDoneUi(total) {
+    var n = Object.keys(done).filter(function (k) { return done[k]; }).length;
+    document.querySelectorAll('[data-done-count]').forEach(function (x) { x.textContent = n + ' of ' + total + ' done'; });
+    document.querySelectorAll('[data-done-bar]').forEach(function (x) { x.style.width = (total ? Math.round((n / total) * 100) : 0) + '%'; });
+    document.querySelectorAll('[data-done-meter]').forEach(function (x) { x.setAttribute('aria-valuenow', String(n)); });
+    document.querySelectorAll('[data-finding]').forEach(function (x) {
+      x.classList.toggle('is-done', !!done[x.getAttribute('data-finding')]);
+    });
+  }
+
+  function findingCard(f, i, total) {
     var where = f.pdfCount ? 'In ' + plural(f.pdfCount, 'PDF document') : 'On ' + plural(f.pageCount, 'page');
     var hasSteps = f.steps && f.steps.length;
-    return el('article', { class: 'card finding', id: 'finding-' + f.id, 'data-owner': isVendorItem(f) ? 'vendor' : 'you' }, [
-      el('div', { class: 'meta' }, [badge(f.source), effortChip(f), el('span', { text: where })]),
-      el('h3', { text: (i + 1) + '. ' + f.title }),
-      f.affects && f.affects.length ? el('div', { class: 'affects' }, [el('span', { class: 'muted', text: 'Who this affects: ' })].concat(f.affects.map(function (a) { return el('span', { class: 'tag', text: a }); }))) : null,
-      el('p', {}, [el('strong', { text: 'Why it matters: ' }), f.why]),
-      el('div', { class: 'fixbox' }, [
-        el('div', { class: 'fix-head', text: 'How to fix it' }),
-        f.owner ? el('p', { class: 'owner', text: OWNER[f.owner] }) : null,
-        hasSteps ? el('ol', { class: 'steps-list' }, f.steps.map(function (st) { return el('li', { text: st }); })) : el('p', { text: f.fix }),
+    var box = el('input', { type: 'checkbox', id: 'done-' + f.id });
+    box.checked = !!done[f.id];
+    box.addEventListener('change', function () { done[f.id] = box.checked; saveDone(); updateDoneUi(total); });
+    return el('article', { class: 'finding' + (done[f.id] ? ' is-done' : ''), id: 'finding-' + f.id, 'data-finding': f.id, 'data-owner': isVendorItem(f) ? 'vendor' : 'you', 'aria-labelledby': 'title-' + f.id }, [
+      el('div', { class: 'num', 'aria-hidden': 'true', text: String(i + 1) }),
+      el('div', { class: 'meta' }, [effortChip(f), badge(f.source), el('span', { text: where })]),
+      el('h3', { id: 'title-' + f.id, text: f.title }),
+      el('label', { class: 'done-check', for: 'done-' + f.id }, [box, 'Mark as done']),
+      el('div', { class: 'collapsible' }, [
+        f.affects && f.affects.length ? el('div', { class: 'affects' }, [el('span', { class: 'muted', text: 'Who this affects:' })].concat(f.affects.map(function (a) { return el('span', { class: 'tag', text: a }); }))) : null,
+        el('p', {}, [el('strong', { text: 'Why it matters: ' }), f.why]),
+        el('div', { class: 'fixbox' }, [
+          el('h4', { class: 'fix-head', text: 'How to fix it' }),
+          f.owner ? el('p', { class: 'owner', text: OWNER[f.owner] }) : null,
+          hasSteps ? el('ol', { class: 'steps-list' }, f.steps.map(function (st) { return el('li', { text: st }); })) : el('p', { text: f.fix }),
+        ]),
+        f.pdfs ? pdfBlock(f) : null,
+        f.images ? altBlock(f) : null,
+        f.pdfs || f.images ? null : pagesDetails(f),
+        technicalDetails(f),
       ]),
-      f.pdfs ? pdfBlock(f) : null,
-      f.images ? altBlock(f) : null,
-      f.pdfs || f.images ? null : pagesDetails(f),
-      technicalDetails(f),
     ]);
   }
 
   function tile(n, label, sub) {
-    return el('div', { class: 'card tile' }, [
+    return el('div', { class: 'tile' }, [
       el('div', { class: 'n', text: String(n) }),
       el('div', { class: 'label', text: label }),
       el('div', { class: 'sub', text: sub }),
@@ -254,7 +300,7 @@
     var level = types === 0 ? 'good' : types <= 3 ? 'close' : types <= 8 ? 'some' : 'more';
     var heads = {
       good: 'Good news: our checks didn\'t find any problems',
-      close: 'You\'re close. A few things to fix.',
+      close: 'You\'re close. Just a few things to fix.',
       some: 'Some work to do, and most of it is doable',
       more: 'There\'s work to do, but you don\'t have to do it all at once',
     };
@@ -262,13 +308,17 @@
     if (types) {
       bits.push('We found ' + plural(types, 'kind of problem', 'kinds of problems') + (pagesWithProblems ? ' on ' + pagesWithProblems + ' of the ' + s.pagesScanned + ' pages we checked' : '') + '.');
       if (quick) bits.push(quick === 1 ? 'One is a quick fix you can likely do yourself.' : quick + ' of them are quick fixes you can likely do yourself.');
-      bits.push('Problems that show up on many pages are often caused by one setting, so one fix can clear them all.');
+      bits.push('Problems that show up on many pages usually come from one setting, so one fix can clear them all.');
     } else {
-      bits.push('That\'s a great start. Computer checks can\'t catch everything, so see "What computers can\'t check" at the bottom of this report.');
+      bits.push('That\'s a great start. Computers can\'t check everything, so see "What computers can\'t check" near the end of this report.');
     }
-    return el('section', { class: 'card verdict verdict-' + level }, [
-      el('h2', { text: heads[level] }),
-      el('p', { text: bits.join(' ') }),
+    return el('section', { class: 'verdict' }, [
+      el('div', {}, [el('h2', { text: heads[level] }), el('p', { text: bits.join(' ') })]),
+      types ? el('div', { class: 'done-meter' }, [
+        el('div', { class: 'count', 'data-done-count': '', text: '0 of ' + types + ' done' }),
+        el('div', { class: 'bar', role: 'meter', 'data-done-meter': '', 'aria-label': 'Problems marked as done', 'aria-valuemin': '0', 'aria-valuemax': String(types), 'aria-valuenow': '0' }, [el('div', { 'data-done-bar': '', style: 'width:0%' })]),
+        el('div', { class: 'muted', style: 'font-size:14px', text: 'Tick "Mark as done" as you go. It\'s saved in this browser.' }),
+      ]) : null,
     ]);
   }
 
@@ -282,33 +332,32 @@
     var steps = mine.slice(0, vendor.length ? 2 : 3).map(function (f) {
       return el('li', {}, [
         el('a', { href: '#finding-' + f.id, text: f.title }),
-        el('span', { class: 'muted', text: ' · ' + (EFFORT[f.effort] ? EFFORT[f.effort].label : '') }),
+        effortChip(f),
       ]);
     });
     if (vendor.length) {
       steps.push(el('li', {}, [
         el('a', { href: vendorEmail(r), text: 'Email the ' + plural(vendor.length, 'technical item') + ' to your web vendor' }),
-        el('span', { class: 'muted', text: ' · We\'ve written the email for you. Just add their address.' }),
+        el('span', { class: 'muted', text: 'We\'ve written the email for you. Just add their address.' }),
       ]));
     }
     if (!steps.length) return null;
-    return el('section', { class: 'card next-steps' }, [
-      el('h2', { text: 'Start here: your next ' + (steps.length === 1 ? 'step' : steps.length + ' steps') }),
+    return el('section', { class: 'next-steps', 'aria-labelledby': 'next-title' }, [
+      el('h2', { id: 'next-title', text: 'Start here' }),
       el('ol', {}, steps),
     ]);
   }
 
   function primer() {
-    return el('section', { class: 'card primer' }, [
+    return el('section', { class: 'primer' }, [
       el('details', {}, [
         el('summary', { text: 'New to this? What this report is about (1-minute read)' }),
         el('div', { class: 'primer-body' }, [
           el('p', { text: 'Some residents use websites differently. People who are blind use a "screen reader," a program that reads the page out loud. People who can\'t use a mouse move around with the keyboard. People with low vision zoom in or need darker text.' }),
           el('p', { text: 'This report shows where your website gets in their way and how to fix it, most important first. You don\'t need to be a web expert. Each item says whether it\'s a quick fix you can do in your website editor, or something to hand to your web vendor (whoever built or hosts your site).' }),
-          el('p', { text: 'Two kinds of findings:' }),
           el('ul', {}, [
-            el('li', {}, [badge('automated'), ' A computer test with a clear yes-or-no answer. You\'ll get the same result every time.']),
-            el('li', {}, [badge('ai'), ' AI\'s best guess on something that takes judgment, like whether a picture\'s description fits the picture. Please double-check these.']),
+            el('li', {}, [badge('automated'), 'A computer test with a clear yes-or-no answer. You\'ll get the same result every time.']),
+            el('li', {}, [badge('ai'), 'AI\'s best guess on something that takes judgment, like whether a picture\'s description fits the picture.']),
           ]),
         ]),
       ]),
@@ -331,6 +380,18 @@
     return el('div', { class: 'filters no-print', role: 'group', 'aria-label': 'Show findings' }, [el('span', { class: 'muted', text: 'Show:' })].concat(buttons));
   }
 
+  function toc(r) {
+    return el('nav', { class: 'toc no-print', 'aria-label': 'Problems in this report' }, [
+      el('h2', { text: 'Your to-do list' }),
+      el('ol', {}, r.findings.map(function (f, i) {
+        return el('li', { 'data-finding': f.id, class: done[f.id] ? 'is-done' : null }, [
+          el('a', { href: '#finding-' + f.id }, [el('span', { class: 'num', 'aria-hidden': 'true', text: String(i + 1) }), el('span', { text: f.title })]),
+        ]);
+      })),
+      el('a', { href: '#more-info', style: 'padding:7px 10px', text: 'Glossary and more' }),
+    ]);
+  }
+
   var GLOSSARY = [
     ['Screen reader', 'A program that reads web pages out loud. Most people who are blind use one.'],
     ['Picture description (alt text)', 'A short line of text attached to a picture, read out loud by screen readers. Most website editors call it "alt text" or "image description."'],
@@ -342,77 +403,79 @@
     ['WCAG 2.1 AA', 'The technical standard the rule uses to say what "accessible" means. You don\'t need to read it; this report translates it.'],
   ];
 
-  function glossary() {
-    return el('section', { class: 'card' }, [
-      el('details', {}, [
-        el('summary', { text: 'Words you might see in this report' }),
-        el('dl', { class: 'glossary' }, GLOSSARY.reduce(function (acc, g) {
-          return acc.concat([el('dt', { text: g[0] }), el('dd', { text: g[1] })]);
-        }, [])),
-      ]),
-    ]);
-  }
-
   function renderReport(r) {
     clearTimeout(pollTimer);
+    loadDone(r.id || 'report');
     var s = r.stats;
     document.title = 'Website accessibility report: ' + (r.orgName || r.site) + ' | OMAG';
-    var nodes = [];
     var pdfProblems = (s.pdfsUnreadable || 0) + (s.pdfsUntagged || 0);
     var pagesWithProblems = r.pages.filter(function (p) { return p.issues > 0; }).length;
+    var total = r.findings.length;
+    var nodes = [];
 
     nodes.push(el('section', { class: 'hero' }, [
       el('div', { class: 'main' }, [
-        el('div', { class: 'eyebrow', text: 'Website accessibility report' }),
+        el('p', { class: 'eyebrow', text: 'Website accessibility report' }),
         el('h1', { text: r.orgName || r.site }),
-        el('div', { class: 'muted', text: r.site + ' · Checked ' + fmtDate(r.scannedAt) + ' · ' + plural(s.pagesScanned, 'page') + ' and ' + plural(s.pdfsChecked, 'PDF document') }),
-        el('div', { class: 'actions', style: 'margin-top:8px' }, [
-          el('button', { class: 'btn btn-primary', type: 'button', text: 'Save or print this report', onclick: function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); window.print(); } }),
-          el('a', { class: 'btn btn-secondary', href: vendorEmail(r), text: 'Email the fixes to our web vendor' }),
+        el('div', { class: 'site-line' }, [
+          el('span', { text: r.site }),
+          el('span', { text: 'Checked ' + fmtDate(r.scannedAt) }),
+          el('span', { text: plural(s.pagesScanned, 'page') + ' and ' + plural(s.pdfsChecked, 'PDF document') }),
+        ]),
+        el('div', { class: 'actions', style: 'margin-top:10px' }, [
+          el('a', { class: 'btn btn-primary', href: vendorEmail(r), text: 'Email the fixes to our web vendor' }),
+          el('button', { class: 'btn btn-secondary', type: 'button', text: 'Print or save as PDF', onclick: function () { document.querySelectorAll('details').forEach(function (d) { d.open = true; }); window.print(); } }),
           copyButton(location.href.split('#')[0], 'Copy link to this report'),
         ]),
       ]),
-      el('div', { class: 'card' }, [
-        el('div', { class: 'eyebrow', text: 'Your deadline' }),
+      el('aside', { class: 'deadline', 'aria-label': 'Your deadline' }, [
+        el('div', { class: 'label', text: 'Your deadline' }),
         el('div', { class: 'big', text: r.deadline.label }),
-        el('div', { class: 'muted', style: 'font-size:14px', text: 'A federal rule (ADA Title II) says city and town websites must work for people with disabilities by this date. ' + r.deadline.group + '. The date could still change.' }),
+        el('p', { text: 'A federal rule (ADA Title II) says city and town websites must work for people with disabilities by this date. ' + r.deadline.group + '. The date could still change.' }),
       ]),
     ]));
 
     nodes.push(verdict(r));
 
     if (r.summary) {
-      nodes.push(el('section', { class: 'card summary' }, [
-        el('div', { class: 'meta' }, [badge('ai'), el('span', { class: 'muted', text: 'Quick summary, written by AI from the results below' })]),
+      nodes.push(el('section', { class: 'summary' }, [
+        el('div', { class: 'meta' }, [badge('ai'), el('span', { text: 'Quick summary, written by AI from the results below' })]),
         el('p', { text: r.summary }),
       ]));
     }
 
     nodes.push(nextSteps(r));
-    nodes.push(primer());
 
-    nodes.push(el('section', { class: 'tiles' }, [
-      tile(r.findings.length, r.findings.length === 1 ? 'kind of problem' : 'kinds of problems', pagesWithProblems ? 'Found on ' + pagesWithProblems + ' of ' + s.pagesScanned + ' pages' : 'Across the whole site'),
+    nodes.push(el('section', { class: 'tiles', 'aria-label': 'Report at a glance' }, [
+      tile(total, total === 1 ? 'kind of problem' : 'kinds of problems', pagesWithProblems ? 'Found on ' + pagesWithProblems + ' of ' + s.pagesScanned + ' pages' : 'Across the whole site'),
       tile(r.findings.filter(function (f) { return f.effort === 'easy'; }).length, 'quick fixes', 'You can likely do these yourself'),
       tile(pdfProblems, pdfProblems === 1 ? 'PDF document' : 'PDF documents', 'Some residents can\'t read them (out of ' + s.pdfsChecked + ' checked)'),
       tile(s.aiSuggestions || 0, 'picture descriptions', 'For you to double-check'),
     ]));
 
-    var list = el('section', { style: 'display:flex;flex-direction:column;gap:14px' }, [
-      el('div', { class: 'section-head' }, [
-        el('h2', { text: r.findings.length ? 'What to fix, most important first' : 'No problems found by our checks' }),
-        r.findings.length ? el('div', { class: 'muted', style: 'font-size:14px', text: 'Sorted by how much each problem gets in people\'s way and how many pages have it' }) : null,
-      ]),
-      filters(r),
-    ].concat(r.findings.map(findingCard)));
-    nodes.push(list);
+    nodes.push(primer());
 
-    nodes.push(el('section', { class: 'card' }, [
+    if (total) {
+      nodes.push(el('div', { class: 'report-body' }, [
+        toc(r),
+        el('section', { class: 'findings', 'aria-labelledby': 'fix-title' }, [
+          el('div', { class: 'section-head' }, [
+            el('h2', { id: 'fix-title', text: 'What to fix, most important first' }),
+          ]),
+          el('p', { class: 'muted', text: 'Sorted by how much each problem gets in people\'s way and how many pages have it.' }),
+          filters(r),
+        ].concat(r.findings.map(function (f, i) { return findingCard(f, i, total); }))),
+      ]));
+    } else {
+      nodes.push(el('section', {}, [el('h2', { text: 'No problems found by our checks' })]));
+    }
+
+    nodes.push(el('section', { class: 'primer' }, [
       el('details', {}, [
         el('summary', { text: 'Every page we checked (' + r.pages.length + ')' }),
         el('div', { class: 'table-wrap' }, [
           el('table', {}, [
-            el('thead', {}, [el('tr', {}, [el('th', { text: 'Page' }), el('th', { text: 'Kinds of problems' })])]),
+            el('thead', {}, [el('tr', {}, [el('th', { scope: 'col', text: 'Page' }), el('th', { scope: 'col', text: 'Kinds of problems' })])]),
             el('tbody', {}, r.pages.map(function (p) {
               var href = safeHref(p.url);
               return el('tr', {}, [
@@ -425,16 +488,22 @@
       ]),
     ]));
 
-    nodes.push(glossary());
-
-    nodes.push(el('section', { class: 'card' }, [
-      el('h2', { style: 'font-size:20px', text: 'What computers can\'t check' }),
-      el('p', { style: 'margin:8px 0', text: 'Computer checks catch many common problems, but not all of them. Every so often, have someone try these by hand:' }),
-      el('ul', { class: 'plain-list' }, [
-        el('li', { text: 'Use your site with only the keyboard (Tab key to move, Enter to click). Can you reach every menu, link and button, and see where you are?' }),
-        el('li', { text: 'Turn on captions for every video, and read them for mistakes.' }),
-        el('li', { text: 'Zoom your browser to 200%. Is everything still readable, without text getting cut off?' }),
-        el('li', { text: 'Read your most-used pages out loud. Is the language plain, and do links say where they go (not just "click here")?' }),
+    nodes.push(el('div', { class: 'closing', id: 'more-info' }, [
+      el('section', {}, [
+        el('h2', { text: 'What computers can\'t check' }),
+        el('p', { class: 'muted', text: 'Every so often, have someone try these by hand:' }),
+        el('ul', { class: 'plain-list' }, [
+          el('li', { text: 'Use your site with only the keyboard (Tab to move, Enter to click). Can you reach every menu, link and button, and see where you are?' }),
+          el('li', { text: 'Turn on captions for every video, and read them for mistakes.' }),
+          el('li', { text: 'Zoom your browser to 200%. Is everything still readable, without text getting cut off?' }),
+          el('li', { text: 'Read your most-used pages out loud. Is the language plain, and do links say where they go (not just "click here")?' }),
+        ]),
+      ]),
+      el('section', {}, [
+        el('h2', { text: 'Words you might see' }),
+        el('dl', { class: 'glossary', style: 'grid-template-columns:1fr' }, GLOSSARY.reduce(function (acc, g) {
+          return acc.concat([el('dt', { text: g[0] }), el('dd', { text: g[1] })]);
+        }, [])),
       ]),
     ]));
 
@@ -442,9 +511,10 @@
     if (r.hitPageLimit) notes.push('We checked the first ' + s.pagesScanned + ' pages we found. If your site is bigger, other pages may have the same problems, and fixing a site-wide setting usually fixes them too.');
     if (s.pdfsSkipped) notes.push(plural(s.pdfsSkipped, 'PDF document') + ' couldn\'t be opened, so we couldn\'t check them.');
     notes.push('This report is a tool from OMAG to help you find and fix common problems. It is not a legal sign-off that your website meets the law.');
-    nodes.push(el('footer', { class: 'disclaimer' }, notes.map(function (t) { return el('p', { style: 'margin:0 0 8px', text: t }); })));
+    nodes.push(el('footer', { class: 'disclaimer' }, notes.map(function (t) { return el('p', { text: t }); })));
 
     app.replaceChildren.apply(app, nodes.filter(Boolean));
+    updateDoneUi(total);
     if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
   }
 
