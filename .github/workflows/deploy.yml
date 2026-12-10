@@ -57,13 +57,21 @@ jobs:
           FROM_EMAIL: ${{ vars.FROM_EMAIL }}
           AI_ENABLED: ${{ vars.AI_ENABLED || 'true' }}
           TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || secrets.TURNSTILE_SITE_KEY }}
           HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID || secrets.HOSTED_ZONE_ID }}
         run: |
           zone="$(echo "${HOSTED_ZONE_ID#/hostedzone/}" | tr -d '[:space:]')"
           params=("SiteUrl=$SITE_URL" "AiEnabled=$AI_ENABLED")
           if [ -n "$zone" ]; then params+=("HostedZoneId=$zone"); fi
           if [ -n "$FROM_EMAIL" ]; then params+=("FromEmail=$FROM_EMAIL"); fi
-          if [ -n "$TURNSTILE_SECRET" ]; then params+=("TurnstileSecret=$TURNSTILE_SECRET"); fi
+          # The bot check needs both halves: the secret (API) and the site key (page).
+          # With only one, every scan would be blocked, so leave the check off.
+          if [ -n "$TURNSTILE_SECRET" ] && [ -n "$TURNSTILE_SITE_KEY" ]; then
+            params+=("TurnstileSecret=$TURNSTILE_SECRET")
+          else
+            params+=("TurnstileSecret=")
+            if [ -n "$TURNSTILE_SECRET$TURNSTILE_SITE_KEY" ]; then echo "::warning::Bot check is OFF: set both TURNSTILE_SECRET and TURNSTILE_SITE_KEY"; fi
+          fi
           sam deploy --parameter-overrides "${params[@]}"
       - name: Read API address
         id: out
@@ -84,13 +92,16 @@ jobs:
           aws lambda invoke --function-name "$fn" --cli-read-timeout 300 /tmp/price.json >/dev/null
           cat /tmp/price.json; echo
       - name: Publish the website to S3 and CloudFront
+        env:
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
         run: |
           out() { aws cloudformation describe-stacks --stack-name omag-a11y --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
           bucket=$(out SiteBucketName); dist=$(out SiteDistributionId)
           {
             echo "window.OMAG_A11Y_API = '${{ steps.out.outputs.api_url }}';"
             echo "window.OMAG_A11Y_AUTH = { domain: '${{ steps.out.outputs.auth_domain }}', clientId: '${{ steps.out.outputs.auth_client }}' };"
-            if [ -n "${{ vars.TURNSTILE_SITE_KEY }}" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '${{ vars.TURNSTILE_SITE_KEY }}';"; fi
+            if [ -n "$TURNSTILE_SITE_KEY" ] && [ -n "$TURNSTILE_SECRET" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';"; fi
           } > docs/config.js
           # fonts and pictures rarely change: cache for a year; pages, scripts and styles: re-check often
           aws s3 sync docs/ "s3://$bucket/" --delete --exclude "*" --include "fonts/*" --include "sample/*" --include "*.svg" --include "*.png" \
@@ -145,13 +156,14 @@ jobs:
       - name: Write API address into the site
         env:
           API_URL: ${{ needs.backend.outputs.api_url }}
-          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY || secrets.TURNSTILE_SITE_KEY }}
+          TURNSTILE_SECRET: ${{ secrets.TURNSTILE_SECRET }}
           AUTH_DOMAIN: ${{ needs.backend.outputs.auth_domain }}
           AUTH_CLIENT: ${{ needs.backend.outputs.auth_client }}
         run: |
           echo "window.OMAG_A11Y_API = '$API_URL';" > docs/config.js
           echo "window.OMAG_A11Y_AUTH = { domain: '$AUTH_DOMAIN', clientId: '$AUTH_CLIENT' };" >> docs/config.js
-          if [ -n "$TURNSTILE_SITE_KEY" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';" >> docs/config.js; fi
+          if [ -n "$TURNSTILE_SITE_KEY" ] && [ -n "$TURNSTILE_SECRET" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';" >> docs/config.js; fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
