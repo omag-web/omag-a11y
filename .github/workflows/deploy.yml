@@ -165,7 +165,7 @@ jobs:
           echo "window.OMAG_A11Y_AUTH = { domain: '$AUTH_DOMAIN', clientId: '$AUTH_CLIENT' };" >> docs/config.js
           if [ -n "$TURNSTILE_SITE_KEY" ] && [ -n "$TURNSTILE_SECRET" ]; then echo "window.OMAG_A11Y_TURNSTILE_SITEKEY = '$TURNSTILE_SITE_KEY';" >> docs/config.js; fi
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
       - id: deploy
