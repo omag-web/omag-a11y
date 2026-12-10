@@ -20,7 +20,7 @@ jobs:
       auth_domain: ${{ steps.out.outputs.auth_domain }}
       auth_client: ${{ steps.out.outputs.auth_client }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: aws-actions/setup-sam@v2
         with:
           use-installer: true
@@ -152,7 +152,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Write API address into the site
         env:
           API_URL: ${{ needs.backend.outputs.api_url }}
