@@ -1,0 +1,32 @@
+name: Node 24 check (temporary)
+on:
+  push:
+    branches: [node24-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t scanner backend/scanner
+      - name: Scan a real site inside the container
+        run: |
+          docker run --rm --entrypoint /bin/sh -e AWS_EXECUTION_ENV=AWS_Lambda_nodejs24.x -e HOME=/tmp scanner -c '
+            cd /var/task && node --version && node --input-type=module -e "
+              const { handler } = await import(\"/var/task/crawler.mjs\");
+              const r = await handler({ url: \"https://www.omag.org\", maxPages: 2, budgetMs: 240000 }, { getRemainingTimeInMillis: () => 300000 });
+              if (!r.ok) throw new Error(r.error);
+              console.log(\"PAGES\", r.crawl.pages.length, \"PDFS\", r.pdfs.length, \"IMAGES\", r.crawl.images.length, r.crawl.pages.map((p) => p.url));
+              process.exit(0);
+            "'
+      - name: Load the scanner module
+        run: docker run --rm --entrypoint node -e AWS_REGION=us-east-1 scanner --input-type=module -e 'const m = await import("/var/task/index.mjs"); console.log("INDEX", typeof m.handler)'
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - name: Load the API, admin and pricing functions
+        run: |
+          for d in api admin pricing; do
+            (cd backend/$d && npm install --omit=dev --no-audit --no-fund >/dev/null && AWS_REGION=us-east-1 TABLE_NAME=x BUCKET_NAME=x QUEUE_URL=https://x node --input-type=module -e "const m = await import('./index.mjs'); console.log('$d', process.version, typeof m.handler); if (typeof m.handler !== 'function') process.exit(1)")
+          done
