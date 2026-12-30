@@ -194,7 +194,7 @@ Resources:
   ApiFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: nodejs22.x
+      Runtime: nodejs24.x
       Handler: index.handler
       CodeUri: backend/api/
       MemorySize: 256
@@ -328,7 +328,7 @@ Resources:
   AdminFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: nodejs22.x
+      Runtime: nodejs24.x
       Handler: index.handler
       CodeUri: backend/admin/
       MemorySize: 512
@@ -359,7 +359,7 @@ Resources:
   PricingFunction:
     Type: AWS::Serverless::Function
     Properties:
-      Runtime: nodejs22.x
+      Runtime: nodejs24.x
       Handler: index.handler
       CodeUri: backend/pricing/
       MemorySize: 512
